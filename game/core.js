@@ -29,7 +29,7 @@
       sk: { name: '화염 참격', type: 'aoe', mult: 6, cd: 6, rg: 360, desc: '전방 광역 불꽃 베기' } },
     { id: 'ice', name: '프리나', el: 'ice', A: 1.0, H: 1.0, ai: 0.85, rg: 420, mult: 1.0,
       sk: { name: '빙결 폭풍', type: 'aoe', mult: 4, cd: 7, rg: 340, slow: 3, desc: '광역 + 둔화' } },
-    { id: 'lightning', name: '볼타', el: 'lightning', A: 1.05, H: 0.85, ai: 0.6, rg: 420, mult: 0.8,
+    { id: 'lightning', name: '볼타', el: 'lightning', fx: 'slash', A: 1.05, H: 0.85, ai: 0.6, rg: 420, mult: 0.8,
       sk: { name: '연쇄 번개', type: 'chain', mult: 5, cd: 6, rg: 520, n: 5, desc: '최대 5체 연쇄' } },
     { id: 'light', name: '루미엘', el: 'light', A: 0.85, H: 1.2, ai: 0.9, rg: 420, mult: 1.0,
       sk: { name: '성광', type: 'heal', mult: 3, cd: 9, rg: 400, heal: 0.18, desc: '광역 피해 + 팀 회복' } },
@@ -149,11 +149,10 @@
     cast(i, hero) {
       const sk = hero.h.sk, x = this.hx(i), el = hero.h.el;
       const mult = sk.mult * skMul(hero.st);
-      this.skcd[hero.id] = sk.cd; this.stack(el);
+      this.skcd[hero.id] = sk.cd; this.stack(el); this.cutin = { id: hero.id, t: 0 };
       const near = this.alive().filter(m => m.x - x > -40 && m.x - x < sk.rg);
       near.sort((a, b) => a.x - b.x);
       this.effect({ k: 'skill', el, x, rg: sk.rg, type: sk.type, dur: 0.5 });
-      this.addText(x, 220, sk.name, EL[el].c, true);
       if (sk.type === 'aoe' || sk.type === 'heal') near.forEach(m => { this.hit(m, hero, mult, el, 'sk'); if (sk.slow) m.slow = sk.slow; });
       else if (sk.type === 'pierce') near.forEach(m => this.hit(m, hero, mult, el, 'sk'));
       else if (sk.type === 'chain') near.slice(0, sk.n).forEach((m, k) => this.hit(m, hero, mult * (1 - k * 0.08), el, 'sk'));
@@ -170,6 +169,7 @@
       { const gg = this.goldGained - (this._g0 || 0); this._g0 = this.goldGained; S.gps += (gg / dt - S.gps) * Math.min(1, dt / 120); }
       // 공명 감쇠
       for (const k in this.res) { const r = this.res[k]; r.t -= dt; if (r.t <= 0) r.n = 0; }
+      if (this.cutin) { this.cutin.t += dt; if (this.cutin.t > 0.85) this.cutin = null; }
       for (const e of this.effects) e.t += dt;
       this.effects = this.effects.filter(e => e.t < e.dur);
       for (const t of this.texts) t.t += dt;

@@ -16,13 +16,14 @@
     const i = new Image(); i.src = IMGSRC[name] || ('img/' + name + '.png'); IM[name] = i; return i;
   }
   ['fire', 'ice', 'lightning', 'light', 'dark', 'earth', 'nature'].forEach(e => { loadImg(SDART[e] || 'hero_' + e); loadImg('mob_' + e); });
+  ['fire', 'lightning', 'nature', 'earth'].forEach(e => loadImg('act_' + e));
   const ready = i => i && i.complete && i.naturalWidth > 0;
 
   // ── 영웅 스프라이트: 옆모습(fire·nature)은 가로 띠로 잘라 구부려 움직이고, 나머지는 정면 그림에 같은 방식 적용 ──
   // 영웅 스프라이트: 시트의 SD 캐릭터(배경 제거본). hip=허리 높이 비율(위쪽은 기울고 아래쪽은 흔들림), h=화면 높이(px), kind=공격 자세
   const SPR = {
     fire: { img: 'sd_fire', kind: 'melee', hip: 0.72, h: 130 }, earth: { img: 'sd_earth', kind: 'melee', hip: 0.72, h: 128 },
-    nature: { img: 'sd_nature', kind: 'bow', hip: 0.72, h: 120 }, lightning: { img: 'sd_lightning', kind: 'cast', hip: 0.72, h: 112 },
+    nature: { img: 'sd_nature', kind: 'bow', hip: 0.72, h: 120 }, lightning: { img: 'sd_lightning', kind: 'melee', hip: 0.72, h: 112 },
     light: { img: 'sd_light', kind: 'cast', hip: 0.72, h: 112 }, dark: { img: 'sd_dark', kind: 'cast', hip: 0.72, h: 122 },
     ice: { img: 'hero_ice', kind: 'cast', hip: 0.55, h: 160 },
   };
@@ -61,6 +62,15 @@
       return [dx, dy];
     };
     const x0 = x - w / 2, y0 = gy - h;
+    // 베기 순간의 잔상(액션 포즈처럼 앞으로 쏠린 자세)
+    if (sw && (kind === 'melee' || kind === 'cast') && sw.t > sw.hitAt - 0.05 && sw.t < sw.hitAt + 0.22) {
+      const k = 1 - (sw.t - (sw.hitAt - 0.05)) / 0.27;
+      for (const gh of [3, 2, 1]) {
+        ctx.save(); ctx.globalAlpha = 0.16 * k * (4 - gh) / 3;
+        for (let i = 0; i < N; i++) { const [dx, dy] = off((i + 0.5) / N); ctx.drawImage(im, 0, i * bh, im.naturalWidth, bh + 0.6, x0 + dx - gh * 11 * (1 - i / N), y0 + i * bhd + dy, w, bhd + 0.8); }
+        ctx.restore();
+      }
+    }
     for (let i = 0; i < N; i++) {
       const [dx, dy] = off((i + 0.5) / N);
       ctx.drawImage(im, 0, i * bh, im.naturalWidth, bh + 0.6, x0 + dx, y0 + i * bhd + dy, w, bhd + 0.8);
@@ -71,6 +81,26 @@
       const [gx, gyy] = off(0.45), g = ctx.createRadialGradient(x + gx, y0 + 0.45 * h + gyy, 0, x + gx, y0 + 0.45 * h + gyy, r);
       g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + gx, y0 + 0.45 * h + gyy, r, 0, 7); ctx.fill();
     }
+  }
+
+
+  // 스킬 컷인: 시트의 액션 포즈를 어두운 배경이 사라지도록 screen 합성으로 얹는다(액션 포즈가 없는 영웅은 SD를 크게)
+  function drawCutin(B) {
+    const ci = B.cutin; if (!ci) return;
+    const h = HERO[ci.id], col = EL[h.el].c, p = ci.t / 0.85;
+    const a = p < 0.15 ? p / 0.15 : p > 0.75 ? (1 - p) / 0.25 : 1, slide = (1 - Math.min(1, p / 0.25)) * -90;
+    ctx.save(); ctx.globalAlpha = a * 0.78; ctx.fillStyle = '#0a0612'; ctx.fillRect(0, 70, W, 250);
+    const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, col); g.addColorStop(0.75, '#0000'); ctx.globalAlpha = a * 0.35; ctx.fillStyle = g; ctx.fillRect(0, 70, W, 250); ctx.restore();
+    const act = IM['act_' + ci.id];
+    ctx.save(); ctx.globalAlpha = a;
+    if (ready(act)) {
+      const hh = 290, ww = act.naturalWidth * hh / act.naturalHeight;
+      ctx.globalCompositeOperation = 'screen'; ctx.drawImage(act, 10 + slide, 70, ww, hh);
+      ctx.globalCompositeOperation = 'source-over';
+    } else { const im = IM[SPR[ci.id].img]; if (ready(im)) { const hh = 250, ww = im.naturalWidth * hh / im.naturalHeight; ctx.drawImage(im, 40 + slide, 70, ww, hh); } }
+    ctx.font = 'bold 30px sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.fillStyle = col; ctx.textAlign = 'left';
+    ctx.strokeText(h.sk.name, 380 - slide * -0.2, 190); ctx.fillText(h.sk.name, 380 - slide * -0.2, 190);
+    ctx.restore();
   }
 
   // ── 구역 테마(100구역마다 맵 변경) ──
@@ -163,7 +193,7 @@
       ctx.save(); ctx.globalAlpha = 1 - p * 0.8; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 4;
       if (e.k === 'orb') {
         const x0 = CAMX + e.x0 - B.lx, x1 = CAMX + e.x1 - B.lx, x = x0 + (x1 - x0) * p, y = GY - 90;
-        if (e.fx === 'slash') { ctx.lineWidth = 9 * (1 - p) + 2; ctx.shadowColor = c; ctx.shadowBlur = 12; const sx = x0 + (x1 - x0) * Math.min(1, p * 1.6); ctx.beginPath(); ctx.arc(sx - 30, y, 46, -1.2, 1.2); ctx.stroke(); }
+        if (e.fx === 'slash') { ctx.lineWidth = 9 * (1 - p) + 2; ctx.shadowColor = c; ctx.shadowBlur = 12; const sx = x0 + (x1 - x0) * Math.min(1, p * 1.6); ctx.beginPath(); ctx.arc(sx - 30, y, 46, -1.2, 1.2); ctx.stroke(); ctx.globalAlpha *= 0.6; ctx.lineWidth *= 0.5; ctx.beginPath(); ctx.arc(sx - 24, y + 4, 62, -1.0, 1.0); ctx.stroke(); }
         else if (e.fx === 'arrow') { ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 36, y); ctx.lineTo(x + 8, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 8, y); ctx.lineTo(x, y - 4); ctx.lineTo(x, y + 4); ctx.fill(); }
         else { ctx.shadowColor = c; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
       } else if (e.k === 'skill') {
@@ -233,7 +263,7 @@
     if (i >= 0) { if (S.party.length > 1) S.party.splice(i, 1); else return; } else if (S.party.length < 3) S.party.push(id); else { S.party.shift(); S.party.push(id); }
     afterPartyChange();
   }
-  function afterPartyChange() { const z = S.zone; B = new C.Battle(S); B.startWave(z); buildAct(); }
+  function afterPartyChange() { const z = S.zone; B = new C.Battle(S); B.startWave(z); buildAct(); renderDock(true); }
 
   function renderPanel() {
     const body = $('pbody'); const title = { heroes: '영웅 · 성장', summon: '소환', zones: '구역 이동', sys: '설정' }[panel]; $('ptt').textContent = title;
@@ -281,6 +311,29 @@
   }
   function refreshTeam() { const ts = C.teamStats(S); const frac = B.hp / B.maxHp; B.maxHp = ts.hp; B.hp = Math.min(ts.hp, ts.hp * Math.max(frac, 0.3)); }
 
+
+  // ── 맵 아래 성장창(편성 영웅 스탯 강화) ──
+  let dockKey = '';
+  function renderDock(force) {
+    const el = $('dock');
+    const key = S.party.map(id => { const st = S.heroes[id]; return id + st.lv + ',' + st.w + ',' + st.a + ',' + st.s + ',' + st.star + ['lv', 'w', 'a', 's'].map(k => S.gold >= C.COST[k](st) ? 1 : 0).join(''); }).join('|');
+    if (!force && key === dockKey) return; dockKey = key;
+    const L = { lv: '레벨', w: '무기', a: '방어구', s: '스킬' };
+    el.innerHTML = S.party.map(id => {
+      const he = HERO[id], st = S.heroes[id], col = EL[he.el].c;
+      const val = { lv: 'Lv.' + st.lv, w: '+' + st.w, a: '+' + st.a, s: '+' + st.s };
+      return `<div class="dc" style="border-color:${col}66"><img src="${artSrc(id)}"><div class="i">
+        <div class="nm">${he.name} <span style="color:${col}">${EL[he.el].n}</span> <span style="color:#ffd34a">${'★'.repeat(st.star)}</span></div>
+        <div class="small">공격 ${fmt(C.atkOf(he, st))} · 체력 ${fmt(C.hpOf(he, st))}</div>
+        <div class="gr">${['lv', 'w', 'a', 's'].map(k => `<button class="btn" data-dk="${id}:${k}" ${S.gold < C.COST[k](st) ? 'disabled' : ''}><b>${L[k]} ${val[k]}</b><span>🪙 ${fmt(C.COST[k](st))}</span></button>`).join('')}</div></div></div>`;
+    }).join('');
+  }
+  $('dock').addEventListener('click', e => {
+    const b = e.target.closest('[data-dk]'); if (!b) return;
+    const [id, k] = b.dataset.dk.split(':');
+    if (C.upgrade(S, id, k)) { refreshTeam(); renderDock(true); if (panel === 'heroes') renderPanel(); }
+  });
+
   // 소환 연출
   let revQ = [];
   function doPull(n) {
@@ -320,6 +373,7 @@
       ctx.restore();
     }
     drawEffects(B);
+    drawCutin(B);
     // 데미지 숫자
     ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
     for (const t of B.texts) {
@@ -342,6 +396,7 @@
     if (B.phase === 'run') { ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(C.stageOf(S.zone) + '-' + C.waveOf(S.zone) + ' ' + (C.isBoss(S.zone) ? '⚠ 보스' : ''), W / 2, 120); ctx.textAlign = 'left'; }
     // HTML 상단
     $('zone').textContent = `${C.stageOf(B.zone)}-${C.waveOf(B.zone)} ${theme(B.zone).n}${S.lock ? ' 🔁' : ''}`;
+    renderDock(false);
     $('gold').textContent = '🪙 ' + fmt(S.gold); $('gems').textContent = '💎 ' + S.gems;
     $('info').textContent = '초당 ' + fmt(S.gps) + ' 골드';
     document.querySelectorAll('#act .sk').forEach((d, i) => { const id = d.dataset.id; const cd = Math.max(0, B.skcd[id] || 0), mx = HERO[id].sk.cd; d.lastChild.style.height = (cd / mx * 100) + '%'; });
