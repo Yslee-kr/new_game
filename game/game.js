@@ -4,34 +4,36 @@
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
   const W = 960, H = 540, GY = 430, CAMX = 300;
-  const SAVE = 'new_game_save_v1';
+  const SAVE = 'new_game_save_v2';
 
   // ── 이미지 ──
+  const SDART = { fire: 'sd_fire', lightning: 'sd_lightning', light: 'sd_light', dark: 'sd_dark', earth: 'sd_earth', nature: 'sd_nature' }; // ice는 SD 시트가 아직 없어 기존 일러스트 사용
+  const artKey = id => SDART[id] || 'hero_' + id;
+  const artSrc = id => IMGSRC[artKey(id)] || 'img/' + artKey(id) + '.png';
   const IM = {};
   const IMGSRC = window.IMG_DATA || {};
   function loadImg(name) {
     const i = new Image(); i.src = IMGSRC[name] || ('img/' + name + '.png'); IM[name] = i; return i;
   }
-  ['fire', 'ice', 'lightning', 'light', 'dark', 'physical', 'nature'].forEach(e => { loadImg('hero_' + e); loadImg('mob_' + e); });
+  ['fire', 'ice', 'lightning', 'light', 'dark', 'earth', 'nature'].forEach(e => { loadImg(SDART[e] || 'hero_' + e); loadImg('mob_' + e); });
   const ready = i => i && i.complete && i.naturalWidth > 0;
 
   // ── 영웅 스프라이트: 옆모습(fire·nature)은 가로 띠로 잘라 구부려 움직이고, 나머지는 정면 그림에 같은 방식 적용 ──
-  ['fire_side', 'nature_side', 'fire_cannon', 'nature_bow'].forEach(loadImg);
+  // 영웅 스프라이트: 시트의 SD 캐릭터(배경 제거본). hip=허리 높이 비율(위쪽은 기울고 아래쪽은 흔들림), h=화면 높이(px), kind=공격 자세
   const SPR = {
-    fire: { img: 'fire_side', kind: 'gun', weap: 'fire_cannon', hip: 0.55, grip: [0.55, 0.50] },
-    nature: { img: 'nature_side', kind: 'bow', weap: 'nature_bow', hip: 0.55, grip: [0.86, 0.45] },
-    ice: { img: 'hero_ice', kind: 'cast', hip: 0.55 }, lightning: { img: 'hero_lightning', kind: 'cast', hip: 0.55 },
-    light: { img: 'hero_light', kind: 'cast', hip: 0.55 }, dark: { img: 'hero_dark', kind: 'cast', hip: 0.55 },
-    physical: { img: 'hero_physical', kind: 'melee', hip: 0.55 },
+    fire: { img: 'sd_fire', kind: 'melee', hip: 0.72, h: 130 }, earth: { img: 'sd_earth', kind: 'melee', hip: 0.72, h: 128 },
+    nature: { img: 'sd_nature', kind: 'bow', hip: 0.72, h: 120 }, lightning: { img: 'sd_lightning', kind: 'cast', hip: 0.72, h: 112 },
+    light: { img: 'sd_light', kind: 'cast', hip: 0.72, h: 112 }, dark: { img: 'sd_dark', kind: 'cast', hip: 0.72, h: 122 },
+    ice: { img: 'hero_ice', kind: 'cast', hip: 0.55, h: 160 },
   };
   // 자세 키프레임 [진행도, 기울기(rad), 앞으로 나가는 거리(px), 웅크림]
   const KF = {
     gun: [[0, 0, 0, 0], [0.38, -0.05, 0, 0.02], [0.5, -0.16, 0, 0.03], [1, 0, 0, 0]],
     bow: [[0, 0, 0, 0], [0.38, -0.1, 0, 0.03], [0.5, 0.1, 0, 0], [1, 0, 0, 0]],
     cast: [[0, 0, 0, 0], [0.38, -0.08, 0, 0.03], [0.5, 0.12, 0, 0], [1, 0, 0, 0]],
-    melee: [[0, 0, 0, 0], [0.3, -0.2, 0, 0.04], [0.45, 0.34, 0, 0], [0.6, 0.3, 0, 0], [1, 0, 0, 0]],
+    melee: [[0, 0, 0, 0], [0.3, -0.2, 0, 0.05], [0.42, 0.34, 0, -0.07], [0.6, 0.3, 0, -0.03], [1, 0, 0, 0]],
     sk: [[0, 0, 0, 0], [0.5, -0.18, 0, 0.07], [0.62, 0.25, 0, 0], [1, 0, 0, 0]],
-    skmelee: [[0, 0, 0, 0], [0.45, -0.25, 0, 0.08], [0.6, 0.4, 0, 0], [0.75, 0.35, 0, 0], [1, 0, 0, 0]],
+    skmelee: [[0, 0, 0, 0], [0.45, -0.25, 0, 0.08], [0.6, 0.4, 0, -0.1], [0.75, 0.35, 0, -0.04], [1, 0, 0, 0]],
   };
   function pose(kind, sw) {
     if (!sw) return [0, 0, 0];
@@ -43,7 +45,7 @@
     return [0, 0, 0];
   }
   function drawHero(id, x, gy, h, a) {
-    const sp = SPR[id], im = IM[sp.img]; if (!ready(im)) return;
+    const sp = SPR[id], im = IM[sp.img]; if (!ready(im)) return; h = sp.h * (h / 200);
     ctx.save(); ctx.globalAlpha *= 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, gy, h * 0.22, 8, 0, 0, 7); ctx.fill(); ctx.restore();
     const sw = a.sw, kind = sp.kind;
     let [lean, lunge, crouch] = pose(kind, sw);
@@ -68,26 +70,6 @@
       const col = EL[HERO[id].el].c, r = h * (0.25 + 0.35 * (sw.t / sw.hitAt));
       const [gx, gyy] = off(0.45), g = ctx.createRadialGradient(x + gx, y0 + 0.45 * h + gyy, 0, x + gx, y0 + 0.45 * h + gyy, r);
       g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + gx, y0 + 0.45 * h + gyy, r, 0, 7); ctx.fill();
-    }
-    // 무기 (몸의 같은 움직임을 따라감)
-    if (sp.weap) {
-      const wi = IM[sp.weap], [dx, dy] = off(sp.grip[1]);
-      const gx = x0 + sp.grip[0] * w + dx, gyy = y0 + sp.grip[1] * h + dy;
-      const since = sw ? sw.t - sw.hitAt : -1;
-      if (ready(wi) && kind === 'gun') {
-        const cw = h * 0.62, ch = cw * wi.naturalHeight / wi.naturalWidth, rec = since > 0 ? Math.exp(-since * 14) * 12 : 0;
-        ctx.save(); ctx.translate(gx - rec - (sw && since < 0 ? 0 : 0), gyy); ctx.rotate(-0.06 + (since > 0 ? -0.1 * Math.exp(-since * 14) : 0));
-        ctx.scale(-1, 1); ctx.drawImage(wi, -cw * 0.7, -ch / 2, cw, ch); ctx.restore();
-        if (since > 0 && since < 0.1) { // 포구 화염
-          const mx = gx + cw * 0.7 - rec, rr = 20 * (1 - since / 0.1) + 6, gg = ctx.createRadialGradient(mx, gyy, 0, mx, gyy, rr);
-          gg.addColorStop(0, '#fff'); gg.addColorStop(0.4, '#ffb347cc'); gg.addColorStop(1, '#ff5a1a00'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(mx, gyy, rr, 0, 7); ctx.fill();
-        }
-      } else if (ready(wi) && kind === 'bow') {
-        const bh2 = h * 0.62, bw2 = bh2 * wi.naturalWidth / wi.naturalHeight, pull = sw && since < 0 ? Math.min(1, sw.t / sw.hitAt) * 16 : 0;
-        ctx.drawImage(wi, gx - bw2 / 2, gyy - bh2 / 2, bw2, bh2);
-        ctx.strokeStyle = '#eee'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(gx - bw2 * 0.15, gyy - bh2 * 0.46); ctx.lineTo(gx - 4 - pull, gyy); ctx.lineTo(gx - bw2 * 0.15, gyy + bh2 * 0.46); ctx.stroke();
-        if (sw && since < 0) { ctx.strokeStyle = '#cfe8a0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(gx - 4 - pull, gyy); ctx.lineTo(gx + 26, gyy); ctx.stroke(); }
-      }
     }
   }
 
@@ -181,7 +163,8 @@
       ctx.save(); ctx.globalAlpha = 1 - p * 0.8; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 4;
       if (e.k === 'orb') {
         const x0 = CAMX + e.x0 - B.lx, x1 = CAMX + e.x1 - B.lx, x = x0 + (x1 - x0) * p, y = GY - 90;
-        if (e.mel) { ctx.lineWidth = 10 * (1 - p) + 2; ctx.beginPath(); ctx.arc(x1 - 20, y, 55, -1.1 + p * 0.6, 0.5 + p * 1.2); ctx.stroke(); }
+        if (e.fx === 'slash') { ctx.lineWidth = 9 * (1 - p) + 2; ctx.shadowColor = c; ctx.shadowBlur = 12; const sx = x0 + (x1 - x0) * Math.min(1, p * 1.6); ctx.beginPath(); ctx.arc(sx - 30, y, 46, -1.2, 1.2); ctx.stroke(); }
+        else if (e.fx === 'arrow') { ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 36, y); ctx.lineTo(x + 8, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 8, y); ctx.lineTo(x, y - 4); ctx.lineTo(x, y + 4); ctx.fill(); }
         else { ctx.shadowColor = c; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
       } else if (e.k === 'skill') {
         const x0 = cx, r = e.rg * Math.min(1, p * 2.2);
@@ -199,7 +182,7 @@
   // ── 상태/저장 ──
   let S, B, last = performance.now(), acc = 0, saveT = 0;
   function load() {
-    try { const j = localStorage.getItem(SAVE); if (j) { const s = JSON.parse(j); if (s && s.v === 1) return s; } } catch (e) {}
+    try { const j = localStorage.getItem(SAVE); if (j) { const s = JSON.parse(j); if (s && s.v === 2) return s; } } catch (e) {}
     return C.newState();
   }
   function save() { try { S.saved = Date.now(); localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} }
@@ -259,9 +242,9 @@
       let h = `<div class="small" style="margin-bottom:8px">편성 ${S.party.length}/3 (카드의 편성 버튼) · 팀 전투력 ${fmt(ts.power)} · 구역 입장 ${fmt(C.entryPower(S.zone))} · 같은 속성 스킬 공명(스택당 +15%), 약점 +25%, 빛+어둠 동시 편성 +30%</div><div class="cards">`;
       for (const he of C.HEROES) {
         const st = S.heroes[he.id], col = EL[he.el].c;
-        if (!st) { h += `<div class="card lock"><img src="${IMGSRC['hero_' + he.id] || 'img/hero_' + he.id + '.png'}"><div class="i"><div class="nm">??? <span style="color:${col}">${EL[he.el].n}</span></div>소환으로 획득</div></div>`; continue; }
+        if (!st) { h += `<div class="card lock"><img src="${artSrc(he.id)}"><div class="i"><div class="nm">??? <span style="color:${col}">${EL[he.el].n}</span></div>소환으로 획득</div></div>`; continue; }
         const row = (k, lab) => `<button class="btn" data-up="${he.id}:${k}" ${S.gold < C.COST[k](st) ? 'disabled' : ''}>${lab} ${fmt(C.COST[k](st))}</button>`;
-        h += `<div class="card ${S.party.includes(he.id) ? 'party' : ''}"><img src="${IMGSRC['hero_' + he.id] || 'img/hero_' + he.id + '.png'}"><div class="i">
+        h += `<div class="card ${S.party.includes(he.id) ? 'party' : ''}"><img src="${artSrc(he.id)}"><div class="i">
           <div class="nm">${he.name} <span style="color:${col}">${EL[he.el].n}</span> <span style="color:#ffd34a">${'★'.repeat(st.star)}</span></div>
           Lv.${st.lv} · 공격 ${fmt(C.atkOf(he, st))} · 체력 ${fmt(C.hpOf(he, st))}<br>
           <span class="small">무기+${st.w} 방어구+${st.a} 스킬+${st.s}<br>${he.sk.name}: ${he.sk.desc} (×${(he.sk.mult * C.skMul(st)).toFixed(1)}, ${he.sk.cd}초)</span>
@@ -311,7 +294,7 @@
     const r = revQ.shift(), el = $('reveal'); if (!r) { el.classList.remove('open'); renderPanel(); return; }
     const h = HERO[r.id]; el.style.setProperty('--c', EL[h.el].c);
     $('rvt').textContent = r.isNew ? '✨ 새 영웅 획득!' : r.maxed ? '최대 ★ · 골드 ' + fmt(r.gold) : '중복 → ' + '★'.repeat(r.star) + ' 상승';
-    $('rvimg').src = IMGSRC['hero_' + r.id] || 'img/hero_' + r.id + '.png';
+    $('rvimg').src = artSrc(r.id);
     $('rvn').innerHTML = `<b style="font-size:20px">${h.name}</b> <span style="color:${EL[h.el].c}">${EL[h.el].n}</span><br><span class="small">${h.sk.name} · ${h.sk.desc}</span>`;
     el.classList.add('open');
   }

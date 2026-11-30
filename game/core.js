@@ -17,16 +17,16 @@
   }
 
   const EL = {
-    fire: { n: '화염', c: '#ff6a3a' }, ice: { n: '얼음', c: '#6fd3ff' }, lightning: { n: '번개', c: '#ffe14a' },
-    light: { n: '빛', c: '#fff3b0' }, dark: { n: '어둠', c: '#b46bff' }, physical: { n: '물리', c: '#d6d6e0' }, nature: { n: '자연', c: '#7ddc5a' },
+    fire: { n: '화염', c: '#ff6a3a' }, ice: { n: '얼음', c: '#6fd3ff' }, lightning: { n: '번개', c: '#c9a0ff' },
+    light: { n: '빛', c: '#fff3b0' }, dark: { n: '어둠', c: '#8a4fd8' }, earth: { n: '땅', c: '#e0b25a' }, nature: { n: '자연', c: '#7ddc5a' },
   };
-  const WEAK = { fire: 'ice', ice: 'lightning', lightning: 'nature', nature: 'fire', light: 'dark', dark: 'light', physical: 'light' };
+  const WEAK = { fire: 'ice', ice: 'lightning', lightning: 'nature', nature: 'fire', light: 'dark', dark: 'light', earth: 'light' };
   const ELS = Object.keys(EL);
 
   // 영웅: A=공격 배율, H=체력 배율, ai=공격 간격(초), rg=사거리, sk=스킬
   const HEROES = [
-    { id: 'fire', name: '이그나', el: 'fire', A: 1.15, H: 0.9, ai: 0.9, rg: 430, mult: 1.0,
-      sk: { name: '화염포', type: 'aoe', mult: 6, cd: 6, rg: 360, desc: '전방 광역 대포' } },
+    { id: 'fire', name: '이그나', el: 'fire', fx: 'slash', A: 1.15, H: 0.9, ai: 0.9, rg: 430, mult: 1.0,
+      sk: { name: '화염 참격', type: 'aoe', mult: 6, cd: 6, rg: 360, desc: '전방 광역 불꽃 베기' } },
     { id: 'ice', name: '프리나', el: 'ice', A: 1.0, H: 1.0, ai: 0.85, rg: 420, mult: 1.0,
       sk: { name: '빙결 폭풍', type: 'aoe', mult: 4, cd: 7, rg: 340, slow: 3, desc: '광역 + 둔화' } },
     { id: 'lightning', name: '볼타', el: 'lightning', A: 1.05, H: 0.85, ai: 0.6, rg: 420, mult: 0.8,
@@ -35,9 +35,9 @@
       sk: { name: '성광', type: 'heal', mult: 3, cd: 9, rg: 400, heal: 0.18, desc: '광역 피해 + 팀 회복' } },
     { id: 'dark', name: '녹스', el: 'dark', A: 1.2, H: 0.8, ai: 0.9, rg: 420, mult: 1.0,
       sk: { name: '혼 흡수', type: 'single', mult: 9, cd: 7, rg: 480, heal: 0.06, desc: '단일 강타 + 흡혈' } },
-    { id: 'physical', name: '브론', el: 'physical', A: 1.1, H: 1.4, ai: 1.0, rg: 400, mult: 1.5,
-      sk: { name: '분쇄 강타', type: 'single', mult: 10, cd: 6, rg: 400, stun: 1.5, desc: '검기 강타 + 기절' } },
-    { id: 'nature', name: '실바', el: 'nature', A: 1.0, H: 0.95, ai: 0.8, rg: 480, mult: 0.9,
+    { id: 'earth', name: '테라', el: 'earth', fx: 'slash', A: 1.1, H: 1.4, ai: 1.0, rg: 400, mult: 1.5,
+      sk: { name: '대지 분쇄', type: 'single', mult: 10, cd: 6, rg: 400, stun: 1.5, desc: '대검 강타 + 기절' } },
+    { id: 'nature', name: '실바', el: 'nature', fx: 'arrow', A: 1.0, H: 0.95, ai: 0.8, rg: 480, mult: 0.9,
       sk: { name: '관통 화살', type: 'pierce', mult: 5, cd: 5, rg: 620, desc: '일직선 관통' } },
   ];
   const HERO = {}; HEROES.forEach(h => HERO[h.id] = h);
@@ -77,7 +77,7 @@
   }
 
   function newState() {
-    return { v: 1, gold: 0, gems: 300, heroes: { fire: newHero() }, party: ['fire'], zone: 1, best: 1, lock: false, auto: true, gps: 0, saved: 0, pulls: 0 };
+    return { v: 2, gold: 0, gems: 300, heroes: { fire: newHero() }, party: ['fire'], zone: 1, best: 1, lock: false, auto: true, gps: 0, saved: 0, pulls: 0 };
   }
 
   // ── 소환 ──
@@ -243,7 +243,7 @@
               const tt = this.nearest(x, hero.h.rg);
               if (tt) {
                 this.hit(tt, hero, hero.h.mult, hero.h.el, 'atk');
-                this.effect({ k: 'orb', el: hero.h.el, x0: x + (hero.h.rg < 200 ? 30 : 70), x1: tt.x, dur: 0.18, mel: hero.h.rg < 200 });
+                this.effect({ k: 'orb', el: hero.h.el, x0: x + (hero.h.rg < 200 ? 30 : 70), x1: tt.x, dur: 0.18, fx: hero.h.fx || 'orb' });
               }
             }
           }
