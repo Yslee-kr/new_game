@@ -3,8 +3,8 @@
   const C = Core, fmt = C.fmt, EL = C.EL, HERO = C.HERO;
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
-  const W = 600, CAMX = 215; let H = 1000, GY = 420;
-  function fit() { const r = $('map').getBoundingClientRect(); if (!r.width) return; const nh = Math.max(440, Math.round(W * r.height / r.width)); if (nh !== cv.height) { cv.height = nh; } H = nh; GY = Math.round(H * 0.36); }
+  const W = 600, CAMX = 215; let H = 1000, GY = 420, gyK = 0.6;   // 바닥선 위치(맵 높이 비율): 창이 닫히면 0.6, 열리면 위로 올라가 영웅이 가려지지 않게
+  function fit() { const r = $('map').getBoundingClientRect(); if (!r.width) return; const nh = Math.max(440, Math.round(W * r.height / r.width)); if (nh !== cv.height) { cv.height = nh; } H = nh; GY = Math.round(H * gyK); }
   const SAVE = 'new_game_save_v2';
 
   // ── 이미지 ──
@@ -398,6 +398,7 @@
     if (dt > 1) { // 탭이 오래 멈췄다 돌아온 경우는 방치 보상으로 처리
       const sec = Math.min(dt, 8 * 3600); const g = S.gps * sec * 0.5; S.gold += g; toast('방치 보상 +' + fmt(g) + ' 골드', 3000); dt = 0.05;
     }
+    gyK += ((panel && panel !== 'summon' ? 0.3 : 0.6) - gyK) * Math.min(1, dt * 8); GY = Math.round(H * gyK);
     acc += Math.min(dt, 0.25);
     while (acc >= 1 / 60) { B.step(1 / 60, inp); acc -= 1 / 60; }
     saveT += dt; if (saveT > 5) { saveT = 0; save(); if (panel === 'heroes' || panel === 'upgrade') renderPanel(); }
