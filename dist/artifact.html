@@ -379,7 +379,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
     const i = new Image(); i.src = IMGSRC[name] || ('img/' + name + '.png'); IM[name] = i; return i;
   }
   ['fire', 'ice', 'lightning', 'light', 'dark', 'earth', 'nature'].forEach(e => { loadImg(SDART[e] || 'hero_' + e); loadImg('mob_' + e); });
-  ['fire', 'lightning', 'nature', 'earth'].forEach(e => { loadImg('act_' + e); loadImg('actc_' + e); });
+  ['fire', 'lightning', 'nature', 'earth', 'light', 'dark'].forEach(e => { loadImg('act_' + e); loadImg('actc_' + e); });
   const ready = i => i && i.complete && i.naturalWidth > 0;
 
   // ── 영웅 스프라이트: 옆모습(fire·nature)은 가로 띠로 잘라 구부려 움직이고, 나머지는 정면 그림에 같은 방식 적용 ──
