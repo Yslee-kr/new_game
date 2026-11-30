@@ -12,7 +12,7 @@
   function loadImg(name) {
     const i = new Image(); i.src = IMGSRC[name] || ('img/' + name + '.png'); IM[name] = i; return i;
   }
-  ['fire', 'ice', 'lightning', 'light', 'dark', 'physical', 'nature'].forEach(e => loadImg('hero_' + e));
+  ['fire', 'ice', 'lightning', 'light', 'dark', 'physical', 'nature'].forEach(e => { loadImg('hero_' + e); loadImg('mob_' + e); });
   const PARTS = {
     fire: ['cape', 'hair', 'legL', 'legR', 'torso', 'cannon', 'armR', 'armL', 'head'],
     nature: ['cape', 'hair', 'quiver', 'legL', 'legR', 'torso', 'armL', 'armR', 'bow', 'head'],
@@ -102,7 +102,27 @@
   }
 
   // ── 적(그림 시트 없이 도형으로 임시 표현) ──
+  function drawMobArt(m, B, im) {
+    // 부유형 적 그림: 왼쪽(영웅 쪽)을 향함. 몸통이 m.x에 오도록 왼쪽 25% 지점을 기준으로 놓는다.
+    const sx = m.x - B.lx + CAMX, sc = m.boss ? 1.8 : 1, h = 190 * sc, w = im.naturalWidth * h / im.naturalHeight;
+    const dead = m.hp <= 0 ? m.dying / 0.4 : 1;
+    const bob = Math.sin(B.t * 2.2 + m.w) * 7 * sc, lunge = m.atkAnim ? -m.atkAnim * 60 : 0;
+    ctx.save(); ctx.globalAlpha = Math.max(0, dead) * (m.stun > 0 ? 0.8 : 1);
+    ctx.fillStyle = '#0003'; ctx.beginPath(); ctx.ellipse(sx, GY + 2, 40 * sc, 8 * sc, 0, 0, 7); ctx.fill();
+    ctx.translate(sx + lunge, GY - 28 * sc - 60 * sc * 0 + bob);
+    ctx.rotate(Math.sin(B.t * 1.7 + m.w) * 0.025);
+    if (m.flash > 0) ctx.filter = 'brightness(2.2)';
+    if (m.slow > 0) ctx.filter = 'hue-rotate(-20deg) saturate(1.3)';
+    ctx.drawImage(im, -0.25 * w, -h + 30 * sc, w, h * (m.hp <= 0 ? dead : 1));
+    ctx.restore();
+    if (m.hp > 0) {
+      const bw = 70 * (m.boss ? 1.6 : 1), y = Math.max(76, GY - h + 18 * sc - 6);
+      ctx.fillStyle = '#000a'; ctx.fillRect(sx - bw / 2, y, bw, 5);
+      ctx.fillStyle = m.boss ? '#ff4a4a' : '#6f6'; ctx.fillRect(sx - bw / 2, y, bw * Math.max(0, m.hp / m.max), 5);
+    }
+  }
   function drawMob(m, B) {
+    const art = IM['mob_' + m.el]; if (ready(art)) return drawMobArt(m, B, art);
     const sx = m.x - B.lx + CAMX, sc = m.boss ? 2.4 : 1, c = EL[m.el].c;
     const w = Math.sin(B.t * 5 + m.w), dead = m.hp <= 0 ? m.dying / 0.4 : 1;
     ctx.save(); ctx.globalAlpha = Math.max(0, dead); ctx.translate(sx, GY);
