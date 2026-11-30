@@ -13,63 +13,83 @@
     const i = new Image(); i.src = IMGSRC[name] || ('img/' + name + '.png'); IM[name] = i; return i;
   }
   ['fire', 'ice', 'lightning', 'light', 'dark', 'physical', 'nature'].forEach(e => { loadImg('hero_' + e); loadImg('mob_' + e); });
-  const PARTS = {
-    fire: ['cape', 'hair', 'legL', 'legR', 'torso', 'cannon', 'armR', 'armL', 'head'],
-    nature: ['cape', 'hair', 'quiver', 'legL', 'legR', 'torso', 'armL', 'armR', 'bow', 'head'],
-  };
-  for (const id in PARTS) PARTS[id].forEach(p => loadImg(id + '_' + p));
   const ready = i => i && i.complete && i.naturalWidth > 0;
 
-  // 파츠 조립 배치(도구/layout.json 형식: w,h,pv=회전중심 비율,at=놓일 자리,rot=CCW 도)
-  const LAY = {
-    fire: { g: [258, 875], parts: {
-      cape: { w: 300, h: 430, pv: [.5, 0], at: [258, 225] }, hair: { w: 182, h: 239, pv: [.5, .8], at: [258, 238] },
-      legL: { w: 90, h: 420, pv: [.5, .04], at: [225, 458] }, legR: { w: 92, h: 420, pv: [.5, .04], at: [292, 458] },
-      torso: { w: 255, h: 260, pv: [.5, 0], at: [258, 215] }, cannon: { w: 380, h: 115, pv: [.5, .5], at: [335, 385], flip: true },
-      armR: { w: 72, h: 212, pv: [.5, .06], at: [372, 250], rot: 10 }, armL: { w: 70, h: 208, pv: [.5, .06], at: [145, 250], rot: -10 },
-      head: { w: 182, h: 239, pv: [.5, .8], at: [258, 238] } } },
-    nature: { g: [258, 865], parts: {
-      cape: { w: 400, h: 570, pv: [.5, 0], at: [262, 205] }, hair: { w: 210, h: 365, pv: [.5, .1], at: [255, 90] },
-      quiver: { w: 62, h: 190, pv: [.5, .2], at: [335, 215], rot: -20 }, legL: { w: 100, h: 385, pv: [.5, .05], at: [232, 480] },
-      legR: { w: 92, h: 385, pv: [.5, .05], at: [298, 480] }, torso: { w: 218, h: 350, pv: [.5, 0], at: [258, 178] },
-      armL: { w: 84, h: 228, pv: [.55, .06], at: [178, 232], rot: -30 }, armR: { w: 90, h: 238, pv: [.45, .06], at: [345, 232], rot: 30 },
-      bow: { w: 150, h: 560, pv: [.5, .5], at: [488, 430], rot: 0 }, head: { w: 182, h: 166, pv: [.5, .75], at: [255, 198] } } },
+  // ── 영웅 스프라이트: 옆모습(fire·nature)은 가로 띠로 잘라 구부려 움직이고, 나머지는 정면 그림에 같은 방식 적용 ──
+  ['fire_side', 'nature_side', 'fire_cannon', 'nature_bow'].forEach(loadImg);
+  const SPR = {
+    fire: { img: 'fire_side', kind: 'gun', weap: 'fire_cannon', hip: 0.55, grip: [0.55, 0.50] },
+    nature: { img: 'nature_side', kind: 'bow', weap: 'nature_bow', hip: 0.55, grip: [0.86, 0.45] },
+    ice: { img: 'hero_ice', kind: 'cast', hip: 0.55 }, lightning: { img: 'hero_lightning', kind: 'cast', hip: 0.55 },
+    light: { img: 'hero_light', kind: 'cast', hip: 0.55 }, dark: { img: 'hero_dark', kind: 'cast', hip: 0.55 },
+    physical: { img: 'hero_physical', kind: 'melee', hip: 0.55 },
   };
-
-  function drawPuppet(id, x, gy, h, a) {
-    const L = LAY[id], s = h / 870;
-    const w = a.w, mv = a.mv ? 1 : 0, atk = a.atk;
-    const bob = mv ? Math.abs(Math.sin(w)) * 7 : Math.sin(a.t * 2) * 2.5;
-    const ofs = {
-      legL: Math.sin(w) * 26 * mv, legR: -Math.sin(w) * 26 * mv,
-      armL: -Math.sin(w) * 20 * mv, armR: Math.sin(w) * 20 * mv - atk * 28,
-      cape: Math.sin(a.t * 3) * 3 + mv * 4, hair: Math.sin(a.t * 3 + 1) * 2, bow: atk * 6, quiver: 0, torso: 0, head: 0, cannon: atk * 5,
-    };
-    ctx.save(); ctx.translate(x, gy - bob * s * 2 - (a.air || 0)); ctx.scale(s, s); ctx.translate(-L.g[0], -L.g[1]);
-    for (const n of PARTS[id]) {
-      const p = L.parts[n], im = IM[id + '_' + n]; if (!ready(im)) continue;
-      ctx.save();
-      let ax = p.at[0], ay = p.at[1];
-      if (n === 'cannon') ax -= atk * 14;
-      ctx.translate(ax, ay + (n === 'head' || n === 'hair' ? -bob * 0.4 : 0));
-      ctx.rotate(-((p.rot || 0) + (ofs[n] || 0)) * Math.PI / 180);
-      if (p.flip) ctx.scale(-1, 1);
-      const px = p.flip ? 1 - p.pv[0] : p.pv[0];
-      ctx.drawImage(im, -px * p.w, -p.pv[1] * p.h, p.w, p.h);
-      ctx.restore();
+  // 자세 키프레임 [진행도, 기울기(rad), 앞으로 나가는 거리(px), 웅크림]
+  const KF = {
+    gun: [[0, 0, 0, 0], [0.38, -0.05, -4, 0.02], [0.5, -0.16, -12, 0.03], [1, 0, 0, 0]],
+    bow: [[0, 0, 0, 0], [0.38, -0.1, -6, 0.03], [0.5, 0.1, 6, 0], [1, 0, 0, 0]],
+    cast: [[0, 0, 0, 0], [0.38, -0.08, 0, 0.03], [0.5, 0.12, 8, 0], [1, 0, 0, 0]],
+    melee: [[0, 0, 0, 0], [0.3, -0.2, -12, 0.04], [0.45, 0.34, 70, 0], [0.6, 0.3, 70, 0], [1, 0, 0, 0]],
+    sk: [[0, 0, 0, 0], [0.5, -0.18, -10, 0.07], [0.62, 0.25, 20, 0], [1, 0, 0, 0]],
+    skmelee: [[0, 0, 0, 0], [0.45, -0.25, -14, 0.08], [0.6, 0.4, 110, 0], [0.75, 0.35, 110, 0], [1, 0, 0, 0]],
+  };
+  function pose(kind, sw) {
+    if (!sw) return [0, 0, 0];
+    const key = sw.type === 'sk' ? (kind === 'melee' ? 'skmelee' : 'sk') : kind, k = KF[key], p = Math.min(1, sw.t / sw.dur);
+    for (let i = 1; i < k.length; i++) if (p <= k[i][0]) {
+      const f = (p - k[i - 1][0]) / (k[i][0] - k[i - 1][0]), e = f * f * (3 - 2 * f);
+      return [1, 2, 3].map(j => k[i - 1][j] + (k[i][j] - k[i - 1][j]) * e);
     }
-    ctx.restore();
-  }
-  function drawArt(id, x, gy, h, a) {
-    const im = IM['hero_' + id]; if (!ready(im)) return;
-    const mv = a.mv ? 1 : 0, bob = mv ? Math.abs(Math.sin(a.w)) * 7 : Math.sin(a.t * 2) * 2.5;
-    const sw = im.naturalWidth * h / im.naturalHeight;
-    ctx.save(); ctx.translate(x, gy - bob - (a.air || 0)); ctx.rotate((mv * Math.sin(a.w) * 0.03) + a.atk * 0.06);
-    ctx.drawImage(im, -sw / 2, -h, sw, h); ctx.restore();
+    return [0, 0, 0];
   }
   function drawHero(id, x, gy, h, a) {
-    ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, gy, h * 0.2, 8, 0, 0, 7); ctx.fill(); ctx.restore();
-    if (PARTS[id]) drawPuppet(id, x, gy, h, a); else drawArt(id, x, gy, h * 1.1, a);
+    const sp = SPR[id], im = IM[sp.img]; if (!ready(im)) return;
+    ctx.save(); ctx.globalAlpha *= 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, gy, h * 0.22, 8, 0, 0, 7); ctx.fill(); ctx.restore();
+    const sw = a.sw, kind = sp.kind;
+    let [lean, lunge, crouch] = pose(kind, sw);
+    if (kind === 'melee' && sw && sw.tx !== undefined) lunge = Math.min(lunge, Math.max(0, sw.tx - a.wx - 85));
+    const hip = sp.hip, w = im.naturalWidth * h / im.naturalHeight, N = 40, bh = im.naturalHeight / N, bhd = h / N;
+    const mv = a.mv ? 1 : 0, t = a.t, ph = a.w;
+    const bob = (mv ? Math.abs(Math.sin(ph)) * 5 : Math.sin(t * 2) * 2) * (h / 190), air = a.air || 0;
+    const off = yn => { // 띠(0=머리 끝, 1=발 끝)의 x·y 이동량
+      const up = yn < hip, lf = up ? 0 : (yn - hip) / (1 - hip);
+      let dx = lunge + lean * (hip - Math.min(yn, hip)) * h;
+      dx += Math.sin(ph - lf * 3.2) * 13 * mv * lf * (h / 190);       // 걸을 때 하체 흔들림
+      if (yn < 0.3) dx += Math.sin(t * 3) * 2; else if (yn > 0.4) dx += Math.sin(t * 2.5 + yn * 5) * 2.4 * yn; // 머리카락·망토
+      const dy = (up ? bob : bob * (1 - lf)) + crouch * h * (up ? 1 : 1 - lf) + (mv ? -Math.abs(Math.sin(ph + 1.6)) * 3 * lf : 0) - air;
+      return [dx, dy];
+    };
+    const x0 = x - w / 2, y0 = gy - h;
+    for (let i = 0; i < N; i++) {
+      const [dx, dy] = off((i + 0.5) / N);
+      ctx.drawImage(im, 0, i * bh, im.naturalWidth, bh + 0.6, x0 + dx, y0 + i * bhd + dy, w, bhd + 0.8);
+    }
+    // 기운 모으기(스킬 준비) 오라
+    if (sw && sw.type === 'sk' && sw.t < sw.hitAt + 0.1) {
+      const col = EL[HERO[id].el].c, r = h * (0.25 + 0.35 * (sw.t / sw.hitAt));
+      const [gx, gyy] = off(0.45), g = ctx.createRadialGradient(x + gx, y0 + 0.45 * h + gyy, 0, x + gx, y0 + 0.45 * h + gyy, r);
+      g.addColorStop(0, col + 'cc'); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + gx, y0 + 0.45 * h + gyy, r, 0, 7); ctx.fill();
+    }
+    // 무기 (몸의 같은 움직임을 따라감)
+    if (sp.weap) {
+      const wi = IM[sp.weap], [dx, dy] = off(sp.grip[1]);
+      const gx = x0 + sp.grip[0] * w + dx, gyy = y0 + sp.grip[1] * h + dy;
+      const since = sw ? sw.t - sw.hitAt : -1;
+      if (ready(wi) && kind === 'gun') {
+        const cw = h * 0.62, ch = cw * wi.naturalHeight / wi.naturalWidth, rec = since > 0 ? Math.exp(-since * 14) * 12 : 0;
+        ctx.save(); ctx.translate(gx - rec - (sw && since < 0 ? 0 : 0), gyy); ctx.rotate(-0.06 + (since > 0 ? -0.1 * Math.exp(-since * 14) : 0));
+        ctx.scale(-1, 1); ctx.drawImage(wi, -cw * 0.7, -ch / 2, cw, ch); ctx.restore();
+        if (since > 0 && since < 0.1) { // 포구 화염
+          const mx = gx + cw * 0.7 - rec, rr = 20 * (1 - since / 0.1) + 6, gg = ctx.createRadialGradient(mx, gyy, 0, mx, gyy, rr);
+          gg.addColorStop(0, '#fff'); gg.addColorStop(0.4, '#ffb347cc'); gg.addColorStop(1, '#ff5a1a00'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(mx, gyy, rr, 0, 7); ctx.fill();
+        }
+      } else if (ready(wi) && kind === 'bow') {
+        const bh2 = h * 0.62, bw2 = bh2 * wi.naturalWidth / wi.naturalHeight, pull = sw && since < 0 ? Math.min(1, sw.t / sw.hitAt) * 16 : 0;
+        ctx.drawImage(wi, gx - bw2 / 2, gyy - bh2 / 2, bw2, bh2);
+        ctx.strokeStyle = '#eee'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(gx - bw2 * 0.15, gyy - bh2 * 0.46); ctx.lineTo(gx - 4 - pull, gyy); ctx.lineTo(gx - bw2 * 0.15, gyy + bh2 * 0.46); ctx.stroke();
+        if (sw && since < 0) { ctx.strokeStyle = '#cfe8a0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(gx - 4 - pull, gyy); ctx.lineTo(gx + 26, gyy); ctx.stroke(); }
+      }
+    }
   }
 
   // ── 구역 테마(100구역마다 맵 변경) ──
@@ -162,7 +182,7 @@
       ctx.save(); ctx.globalAlpha = 1 - p * 0.8; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 4;
       if (e.k === 'orb') {
         const x0 = CAMX + e.x0 - B.lx, x1 = CAMX + e.x1 - B.lx, x = x0 + (x1 - x0) * p, y = GY - 90;
-        if (e.mel) { ctx.beginPath(); ctx.arc(x1, y, 10 + p * 30, 0, 7); ctx.stroke(); }
+        if (e.mel) { ctx.lineWidth = 10 * (1 - p) + 2; ctx.beginPath(); ctx.arc(x1 - 20, y, 55, -1.1 + p * 0.6, 0.5 + p * 1.2); ctx.stroke(); }
         else { ctx.shadowColor = c; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
       } else if (e.k === 'skill') {
         const x0 = cx, r = e.rg * Math.min(1, p * 2.2);
@@ -309,13 +329,12 @@
     for (const m of B.mobs.slice().sort((a, b) => b.x - a.x)) drawMob(m, B);
     // 영웅(뒤쪽부터)
     for (let i = hs.length - 1; i >= 0; i--) {
-      const he = hs[i], a = A[he.id] || (A[he.id] = { w: 0, t: 0, atk: 0 });
-      a.t = B.t + i; if (mvx) a.w += 0.14 * 3; a.mv = mvx;
-      if (he.atkAnim > 0) { a.atk = he.atkAnim / 0.25; he.atkAnim = Math.max(0, he.atkAnim - 1 / 60); } else a.atk = 0;
-      a.air = i === 0 ? B.ly * 0.5 : 0;
+      const he = hs[i], a = A[he.id] || (A[he.id] = { w: 0, t: 0 });
+      a.t = B.t + i; if (mvx) a.w += 0.14 * 3; a.mv = mvx; a.sw = B.swing[he.id];
+      a.wx = B.hx(i); a.air = i === 0 ? B.ly * 0.5 : 0;
       const roll = i === 0 && B.rollT > 0;
       ctx.save(); if (roll) ctx.globalAlpha = 0.5;
-      drawHero(he.id, CAMX + (B.hx(i) - B.lx) + (i ? Math.sin(B.t * 2 + i) * 4 : 0), GY + 14 * i - (i === 0 ? 0 : 0), 190 - i * 8, a);
+      drawHero(he.id, CAMX + (B.hx(i) - B.lx) + (i ? Math.sin(B.t * 2 + i) * 4 : 0), GY + 14 * i, 200 - i * 8, a);
       ctx.restore();
     }
     drawEffects(B);

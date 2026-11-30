@@ -100,7 +100,7 @@
       this.S = S; this.rnd = rnd || Math.random;
       this.t = 0; this.effects = []; this.texts = []; this.res = {};
       this.lx = 0; this.ly = 0; this.vy = 0; this.rollT = 0; this.face = 1;
-      this.cd = {}; this.skcd = {};
+      this.cd = {}; this.skcd = {}; this.swing = {};
       this.goldGained = 0;
       this.dead = 0; this.runT = 0;
       this.startWave(S.zone);
@@ -235,21 +235,37 @@
       for (const m of this.mobs) { if (m.flash > 0) m.flash -= dt; if (m.dying > 0) m.dying -= dt; }
       this.mobs = this.mobs.filter(m => m.hp > 0 || m.dying > 0);
 
-      // 영웅 공격·스킬
+      // 영웅 공격·스킬 (모션: 준비 → 타격 시점에 피해 → 마무리)
       hs.forEach((hero, i) => {
-        const x = this.hx(i), lead = i === 0, manual = lead && !auto;
-        this.cd[hero.id] = (this.cd[hero.id] || 0) - dt;
-        this.skcd[hero.id] = (this.skcd[hero.id] || 0) - dt;
-        const t = this.nearest(x, hero.h.rg);
-        if (this.cd[hero.id] <= 0 && t && (!manual || inp.atk)) {
-          this.cd[hero.id] = hero.h.ai; hero.atkAnim = 0.25;
-          this.hit(t, hero, hero.h.mult, hero.h.el, 'atk');
-          this.effect({ k: 'orb', el: hero.h.el, x0: x + 30, x1: t.x, dur: 0.18, mel: hero.h.rg < 200 });
+        const x = this.hx(i), manual = i === 0 && !auto, id = hero.id;
+        this.cd[id] = (this.cd[id] || 0) - dt;
+        this.skcd[id] = (this.skcd[id] || 0) - dt;
+        let sw = this.swing[id];
+        if (sw) {
+          sw.t += dt;
+          if (!sw.done && sw.t >= sw.hitAt) {
+            sw.done = true;
+            if (sw.type === 'sk') this.cast(i, hero);
+            else {
+              const tt = this.nearest(x, hero.h.rg);
+              if (tt) {
+                this.hit(tt, hero, hero.h.mult, hero.h.el, 'atk');
+                this.effect({ k: 'orb', el: hero.h.el, x0: x + (hero.h.rg < 200 ? 30 : 70), x1: tt.x, dur: 0.18, mel: hero.h.rg < 200 });
+              }
+            }
+          }
+          if (sw.t >= sw.dur) this.swing[id] = sw = null;
         }
-        if (this.skcd[hero.id] <= 0) {
+        if (sw) return;
+        if (this.skcd[id] <= 0) {
           const want = !auto ? !!(inp.skill && inp.skill[i]) : (this.nearest(x, hero.h.sk.rg) && hero.h.sk.type !== 'heal') ||
             (hero.h.sk.type === 'heal' && (this.nearest(x, hero.h.sk.rg) || this.hp < this.maxHp * 0.6));
-          if (want) this.cast(i, hero);
+          if (want) { this.skcd[id] = hero.h.sk.cd; this.swing[id] = { type: 'sk', t: 0, hitAt: 0.28, dur: 0.7, done: false, tx: (this.nearest(x, hero.h.sk.rg) || { x: x + 200 }).x }; return; }
+        }
+        const t = this.nearest(x, hero.h.rg);
+        if (this.cd[id] <= 0 && t && (!manual || inp.atk)) {
+          this.cd[id] = hero.h.ai;
+          this.swing[id] = { type: 'atk', t: 0, hitAt: 0.16, dur: 0.42, done: false, tx: t.x };
         }
       });
 
