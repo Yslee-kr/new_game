@@ -24,7 +24,8 @@ def dil(m, r):
     return o
 def ero(m, r): return ~dil(~m, r)
 fg = ~cand                                  # 배경색과 충분히 다른 픽셀(밝은 머리카락·장식 등)
-R = 5
+import os
+R = int(os.environ.get("CLOSE", "5"))
 closed = dil(fg, R)                         # 틈을 메운 뒤
 out_ = np.zeros((H, W), bool); dq = deque()  # 바깥 배경만 flood fill (안쪽의 어두운 갑옷은 남김)
 free = ~closed
@@ -40,7 +41,7 @@ while dq:
         ny, nx = cy + dy, cx + dx
         if 0 <= ny < H and 0 <= nx < W and free[ny, nx] and not out_[ny, nx]: out_[ny, nx] = True; dq.append((ny, nx))
 filled = ~out_
-filled = ero(filled, R - 2)                 # 부풀린 만큼 되돌리되 2픽셀 정도는 남겨 어두운 테두리로 쓴다
+filled = ero(filled, max(0, R - 2)) if R > 2 else filled
 alpha = np.where(filled, 255, 0).astype(np.uint8)
 m = alpha > 0; lab = np.zeros((H, W), np.int32); best = (0, 0)
 for y in range(H):

@@ -391,11 +391,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
   const SOFT = {};
   function softAct(name) {
     if (SOFT[name]) return SOFT[name]; const im = IM[name]; if (!ready(im)) return null;
-    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d');
-    x.filter = 'brightness(0.8) contrast(1.9)'; x.drawImage(im, 0, 0); x.filter = 'none';
-    x.globalCompositeOperation = 'destination-in'; const r = Math.min(c.width, c.height) * 0.52;
-    const gr = x.createRadialGradient(c.width / 2, c.height / 2, r * 0.45, c.width / 2, c.height / 2, r); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#fff0');
-    x.fillStyle = gr; x.fillRect(0, 0, c.width, c.height); return SOFT[name] = c;
+    const top = name === 'act_nature' ? 0.1 : 0.02;       // 시트 제목 글자가 있는 윗부분은 잘라냄
+    const sh = im.naturalHeight * (1 - top - 0.02), c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = sh; const x = c.getContext('2d');
+    x.drawImage(im, 0, im.naturalHeight * top, im.naturalWidth, sh, 0, 0, c.width, c.height);
+    x.globalCompositeOperation = 'destination-in';           // 타원형으로 가장자리만 부드럽게(중심은 100% 불투명)
+    x.save(); x.translate(c.width / 2, c.height / 2); x.scale(c.width / c.height, 1); const r = c.height / 2;
+    const gr = x.createRadialGradient(0, 0, r * 0.78, 0, 0, r * 0.99); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#fff0'); x.fillStyle = gr; x.fillRect(-r * 2, -r, r * 4, r * 2); x.restore();
+    return SOFT[name] = c;
   }
 
   // 영웅 스프라이트: 시트의 SD 캐릭터(배경 제거본). hip=허리 높이 비율(위쪽은 기울고 아래쪽은 흔들림), h=화면 높이(px), kind=공격 자세
@@ -452,16 +454,16 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
     // 일반 공격: 타격 직전~직후에 시트의 액션 포즈로 바뀌어 앞으로 튀어나갔다 돌아온다(SD는 그동안 옅어짐)
     const act = softAct('act_' + id); let ap = 0;
     if (sw && sw.type === 'atk' && act) { const q = (sw.t - (sw.hitAt - 0.08)) / 0.34; if (q > 0 && q < 1) ap = Math.sin(q * Math.PI); }
-    ctx.save(); ctx.globalAlpha *= 1 - 0.85 * ap;
+    ctx.save(); ctx.globalAlpha *= ap > 0.35 ? 0 : 1 - ap * 2.6;
     for (let i = 0; i < N; i++) {
       const [dx, dy] = off((i + 0.5) / N);
       ctx.drawImage(im, 0, i * bh, im.naturalWidth, bh + 0.6, x0 + dx, y0 + i * bhd + dy, w, bhd + 0.8);
     }
     ctx.restore();
     if (ap > 0) {
-      const ah = h * 1.5, aw = act.width * ah / act.height, ax = x + 38 * ap + lunge, ay = gy - ah * 0.93;
-      ctx.save(); ctx.globalAlpha = Math.min(1, ap * 1.4); ctx.globalCompositeOperation = 'screen';
-      ctx.drawImage(act, ax - aw * 0.42, ay, aw, ah); ctx.restore();
+      const ah = h * 1.35, aw = act.width * ah / act.height, ax = x + 30 * ap + lunge, ay = gy - ah * 0.9;
+      ctx.save(); ctx.globalAlpha = Math.min(1, ap * 3);
+      ctx.drawImage(act, ax - aw * 0.4, ay, aw, ah); ctx.restore();
     }
     // 기운 모으기(스킬 준비) 오라
     if (sw && sw.type === 'sk' && sw.t < sw.hitAt + 0.1) {
