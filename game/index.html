@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>속성 영웅 방치 RPG</title>
+<style>
+:root{--bg:#10121a;--panel:#1b1f2e;--panel2:#262b40;--tx:#eef;--dim:#9aa;--acc:#ffb84a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans KR",sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;aspect-ratio:16/9;width:min(100vw,177.78vh);max-height:100vh;background:#000}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;padding:6px 8px;font-size:clamp(11px,2.2vh,16px);pointer-events:none}
+.chip{background:#000a;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.btn{background:var(--panel2);color:var(--tx);border:1px solid #556;border-radius:10px;padding:6px 12px;font-size:clamp(11px,2.4vh,15px);cursor:pointer;touch-action:manipulation}
+.btn:active{filter:brightness(1.3)}
+.btn[disabled]{opacity:.4}
+.btn.on{background:#2d6a3a;border-color:#6d9}
+.btn.acc{background:#8a5a12;border-color:var(--acc)}
+#menubtns{position:absolute;right:6px;top:6px;display:flex;gap:5px}
+#pad{position:absolute;left:8px;bottom:8px;display:flex;gap:6px}
+#act{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;align-items:flex-end}
+.pb{width:clamp(44px,11vh,72px);height:clamp(44px,11vh,72px);border-radius:50%;background:#0008;border:2px solid #fff6;color:#fff;font-size:clamp(11px,2.4vh,16px);display:flex;align-items:center;justify-content:center;flex-direction:column;touch-action:none;position:relative;overflow:hidden}
+.pb.sk{border-color:var(--c)}
+.pb .cdm{position:absolute;left:0;right:0;bottom:0;background:#000b}
+.hide-manual .manual{display:none}
+#panel{position:absolute;inset:4% 5%;background:var(--panel);border:1px solid #556;border-radius:14px;display:none;flex-direction:column;overflow:hidden;box-shadow:0 8px 40px #000c}
+#panel.open{display:flex}
+#ptitle{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--panel2)}
+#ptitle b{flex:1;font-size:clamp(13px,3vh,18px)}
+#pbody{flex:1;overflow:auto;padding:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.card{background:var(--panel2);border-radius:10px;padding:8px;display:flex;gap:8px;border:2px solid transparent}
+.card.party{border-color:var(--acc)}
+.card.lock{opacity:.4;filter:grayscale(1)}
+.card img{width:76px;height:96px;object-fit:contain;background:#0006;border-radius:8px}
+.card .i{flex:1;font-size:12px;line-height:1.35;min-width:0}
+.card .nm{font-size:14px;font-weight:700}
+.row{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.row .btn{padding:3px 6px;font-size:11px}
+.small{font-size:11px;color:var(--dim)}
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+#toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:#000c;padding:6px 14px;border-radius:16px;display:none;font-size:14px;pointer-events:none}
+#reveal{position:absolute;inset:0;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;z-index:5;text-align:center}
+#reveal img{height:62%;max-width:90%;object-fit:contain;filter:drop-shadow(0 0 24px var(--c))}
+#reveal.open{display:flex}
+@media (orientation:portrait){#rot{display:flex}}
+#rot{display:none;position:fixed;inset:0;background:#000e;align-items:center;justify-content:center;font-size:18px;z-index:10;text-align:center}
+</style>
+</head>
+<body>
+<div id="rot">📱 폰을 가로로 돌려 주세요<br>(그대로 해도 플레이는 됩니다 · 화면 탭하면 닫힘)</div>
+<div id="wrap"><div id="stage">
+  <canvas id="cv" width="960" height="540"></canvas>
+  <div class="top"><span class="chip" id="zone"></span><span class="chip" id="gold"></span><span class="chip" id="gems"></span><span class="chip" id="info"></span></div>
+  <div id="menubtns">
+    <button class="btn" id="bAuto">자동 ON</button>
+    <button class="btn" data-m="heroes">영웅</button>
+    <button class="btn" data-m="summon">소환</button>
+    <button class="btn" data-m="zones">구역</button>
+    <button class="btn" data-m="sys">⚙</button>
+  </div>
+  <div id="pad" class="manual">
+    <div class="pb" id="pL">◀</div><div class="pb" id="pR">▶</div>
+  </div>
+  <div id="act"></div>
+  <div id="toast"></div>
+  <div id="panel"><div id="ptitle"><b id="ptt"></b><button class="btn" id="pclose">닫기 ✕</button></div><div id="pbody"></div></div>
+  <div id="reveal"><div id="rvt" style="font-size:22px"></div><img id="rvimg"><div id="rvn"></div><button class="btn acc" id="rvok">확인</button></div>
+</div></div>
+<script src="core.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
