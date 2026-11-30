@@ -24,3 +24,11 @@ os.makedirs(os.path.join(root, 'dist'), exist_ok=True)
 out = os.path.join(root, 'dist', 'game.html')
 open(out, 'w', encoding='utf-8').write(html)
 print(out, round(os.path.getsize(out) / 1e6, 2), 'MB')
+
+# 아티팩트(본문만 있는 페이지) 버전도 함께 만든다
+import re as _re
+_h = open(out, encoding='utf-8').read()
+_style = _re.search(r'<style>(.*?)</style>', _h, _re.S).group(1)
+_body = _re.search(r'<body>(.*?)</body>', _h, _re.S).group(1)
+open(os.path.join(root, 'dist', 'artifact.html'), 'w', encoding='utf-8').write(
+    '<title>속성 영웅 방치 RPG</title>\n<style>\n:root{color-scheme:dark}\n' + _style + '</style>\n' + _body)
