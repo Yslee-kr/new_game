@@ -1,0 +1,91 @@
+<title>도트 전투 샘플</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f2f0ee;--fg:#241d22;--dim:#6b6068;--card:#fff;--line:#d9d2d6;--acc:#d6452f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#17131a;--fg:#f1e9ee;--dim:#a39aa3;--card:#221c26;--line:#3a3040;--acc:#ff7a5a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17131a;--fg:#f1e9ee;--dim:#a39aa3;--card:#221c26;--line:#3a3040;--acc:#ff7a5a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans KR",sans-serif;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;margin:0}p{margin:0;color:var(--dim);line-height:1.5;font-size:14px}
+canvas{width:100%;image-rendering:pixelated;border:1px solid var(--line);display:block;background:#000}
+.sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card img{image-rendering:pixelated;width:100%;background:repeating-conic-gradient(#8884 0 25%,#0000 0 50%) 0 0/16px 16px;border-radius:6px}
+.card b{font-size:13px}
+button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style>
+<main>
+  <h1>도트 전투 샘플</h1>
+  <p>주인공(화염 포수)은 제자리에서 자동 공격만 하고, 용암 슬라임이 다가옵니다. 화면은 320×180 도트를 정수 배로 키운 것입니다.</p>
+  <canvas id="cv" width="320" height="180"></canvas>
+  <div class="row"><button id="spd">속도 ×1</button><span id="st" style="font-size:13px;color:var(--dim)"></span></div>
+  <div class="sheets">
+    <div class="card"><b>주인공 시트 — 대기 2 · 준비 · 발사 · 반동 (프레임 40×34)</b><img id="sh1"></div>
+    <div class="card"><b>용암 슬라임 시트 — 대기 2 · 피격 · 소멸 2 (프레임 26×22)</b><img id="sh2"></div>
+  </div>
+  <p>다음 단계로는 나머지 속성 주인공과 몹, 배경 타일, 스킬 이펙트, 아이콘을 같은 팔레트와 외곽선 규칙으로 늘려 갈 수 있습니다.</p>
+</main>
+<script>
+const HERO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAAAiCAYAAAAah5Z6AAAFp0lEQVR4nO2cT0gcVxzHv7OUkIYSQ7vsYW2oyJJD8BBISIIFEQkeYukhlFyUWhJY0nRZ0h6CShpJKyo9tGExRfZQEtBLKR4KDUVEJJCSCCkeQgiyFRN1D+lSXBFTpGR6MG935s2/N7Nv3/ym3S/Izpt9++Yz39/85r03fwQCKNkU1+2WG/JWFLyLAqMqxUQrMqOSTXH9t5NHkGyK68ZlY52wRS3AUfAuSowqWTSRSsyo9sVl13p8nWK5JNS+DCWb4nqxXNJ4VrbMvlPJxLii4B1VxrDj6tkoA+P13vutAIBn91ccf8t2oAY+IVENcJS840WBkUJcXRtyMk9UKoJMNcBR9k5UYfinOq7CcxAvMXCjjOPXesgtwM/ur7iaSElheOdXKhkpxVVagthBqxomiIjyQUjdO4AuY73jKi1BqItqgBuqTfWO6xt+f5AYyVjWvbg2IYPlP68oeBcFRpXyTJCFtZ3KcufhA7Z1EiMZpLqzAIDCbA4vrk0gMZJBAUCqO6v00iqlAEfBuygwMgZeKuIqbYi1MX8SG5t/AqjuTKo7W/chzMLaTuXPSYmRDNoXl9G+uFxhS4xkUJjNkZiDhOWdH6lmpBJXaQnS3LUI/N4jqznponwQUvcOoMtY77j6noM4qTCbw8t/ZLUmX81di9iY7wHQFzaKRdS9A+gy1juurglSLJe0IaDSVc1l01h99Nix/pnBPObG0mg53kbm7MykOsBR8E41o/7krK4dvSt1v4LGVZRF+FmsdG91knS13/nuK5vMqUoONtZM92Zwvm3XtW4YByFl75hUMepDSV0bLQofc0D4cXXtQewmOsNtM7hx51ylfLX/CL65Y35Wxg2QtSljJ3i+Hx/vw3DbDF4eH7CtX5jNeQZYFp9s72T6Vi9Gvt1iuaTpQ0nTNvQnZ3VMLQEAnJJFZlx53wYGvtLHx69rjMWrF3E9kD859DYAoOOd/Xhw+pylztPCU8u6ew/nTJD8zrIzVX56oqZgi/L98PWHuPDlz0r5ZHhXL99kMhrbsmMdPpT35OCTpNa4evnmpxcDapik3733a2W5Ndli+s4I+UVvt+m77aAb9CnG13kxR45PxLuwfGMSjS/ggzV9BcjflMLlFFcnlo8/zWIsNqkDe0M9wLkHM0o4QU4/mMHt+FHTuvMd1udgTqS6LetUiDIfz2bHBYTnHWDvH2BlDcyYvlL99JEkRq4TqVhg78Zik5XtD07+XS17KFAPsrX9HPGDMcwvreKn7/a6sDcfjaNn6i0AwC9925XlrmMtQTZRk6jybW0/BwDML+2VGdtHn0+EymWn+MG9W2SX+z8AsMdo5PNiNQ2vWHIYyzsLYHMRL/G+AWbvhFlec4xd2g/kqxcN3OYi8h5WXC/ZL1MRdT6ALheTDw9vbKarBb7HyN8UTg4hibIwjtefbIjlNlGXliA9Cy22y1REnQ+gy8VUk4fcwSlToiyDry753r6vIdZKcdWyrvNizlReXyuYyiqHCpT5/LKFMcQK4h/ggzVgcpS2XlnWOXE5sTTf2kWxfF0bU3UVy03Gy4DfTs9yl92Cv+IpS5T5GBs1LqP4y7xOrM23drHx2T5rA33HgKkloatIfrm8fOO36XUvxFeC8JfV+DNOa7LFcobhzcxPT0i/4RUFPr9sKn0zMhgl4p8dk5FVG62ur9yDGC3Wjcuvb143CgMPsdbXCnj3cMr0vd1NJF71DDBlvlrZVDx+IsM/wOVgDNhj1MJVq2//m1duG2ooiHwnyMPLO67lsEWZjzIbE1XGsLh8J8ip7w+4lsMWZT7KbExUGcPickyQYrmk3d78CwBw4Q/xSZWqV1gp81FmY6LKSI1L6F+PAkDHqTPCjYpO5mSIMh9lNiaqjFS4PIdYlN4KtBNlPspsTFQZqXAJQ/jpwsLYOcp8lNmYqDJS5WqooYYA/AsVMQweWbdvtQAAAABJRU5ErkJggg==",MOB="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIIAAAAWCAYAAAAM9ESoAAADCUlEQVR4nO1Zr2/bQBT+Mg2ZOMAhtrRJZZFaMtBpYH/BSFUVjYRVZf1bwqaykKGqGunfUGWgpJXKBiY5ZAYLCfVAcol9fs/3fHeOsyYfSfR8937dd+/u2cABBxxwgBPiMMq79sEnXls8NngrGaQnKh1FSCYoyWbzrOfTsTZRiefvHyT9wX8bjw/UBqsSlo4io6JkkgHwm8A4jHLf+oDlwpuQ9AcA9ocQbJBxGOUSAuhIJplV8qjyvKw8WWWsrX4JAXQk/cFekIEM0JYECk3I0KTqFPUDckLYkmBtbw/IUAnOlQQKJjLYEICyAdQTwpUEa1uvnAylwHyRQIEjw1bteCDB2o4jGXzfeXzC2DVc/1hgfBYYFUnH7QO4dpTqthS6JoioffQJrhq4EE4luOtkSo477pkiSFcxvFF/uAUanwXA1ZFREbWI6Sjq7GWN72MBWLadVDxxGOUqf7ZHnpqrdDk72xDmO8LVEfDt1+a3AfSz23g3sLBhtNfyHaGNCgfYt+G2MB8Nw3tgvPo/BnA9XP1/KY9T8hrM5lkvmYAmgwPhgO0nblegVw+VA07OwbhbVYu23lmrBa/IX76QCyiuChyxhISTVgP1xlB/xsmp+cVk82d++UWYGsfJOR2SFlyKOl3+LouCXVybOOkCMRWjiwtjXYVLH07JCie9Q1DEpsZdhAFu54uybeKN7EUY4Ba0jtk861WIMH3cKP14c4xU25Hqub5gxXnr+R/oM5IaKx0zvXwm5ZwtHdyOt7lLKGKTvio/GX+BZX65eIrEjsMovzuh4/v+G9CfTR8XFRk1TuH8KcpLRNADWjr5npw8/VyV64FRCSIJc3OMdHhP2pEukIRcbcDF7vTymSWD0ltHAgD4+q6eUMVxHO5OAtnRcP5UZRglNznDwZVwTZH0ByTBOHmbcIkD2OTCNSeVVsjJKwJUuyWdy319bMOWTxvpwymSTz8rc23jaRqHbofzpwjxxYpyxvfFrC7gbdjyZYP7pkDJ4zDK1UK1ZV9iY+f67m0QbtewjY9RJhv/ACHzNUVlQrkBAAAAAElFTkSuQmCC";
+document.getElementById('sh1').src=HERO;document.getElementById('sh2').src=MOB;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+const hi=new Image(),mi=new Image();let ready=0;hi.onload=mi.onload=()=>{if(++ready===2)requestAnimationFrame(loop)};hi.src=HERO;mi.src=MOB;
+const HW=40,HH=34,MW=26,MH=22,GY=150;
+let t=0,last=0,speed=1,scroll=0,kills=0,gold=0;
+let hero={cd:0.4,phase:'idle',pt:0};
+let mob=null,spawnT=0.6,shots=[],texts=[];
+function spawn(){mob={x:340,hp:100,max:100,state:'walk',st:0,flash:0,kb:0}}
+function px(r,x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function bg(){
+  const bands=['#5fa8e8','#78b9ee','#92c8f2','#addaf6'];
+  for(let i=0;i<4;i++)px(0,0,i*30,320,30,bands[i]);
+  px(0,0,120,320,60,'#bfe6f7');
+  const sc=scroll;
+  // 먼 산(느림)
+  for(let x=0;x<320;x+=4){const w=(x+sc*0.2)/40;const h=22+Math.round(Math.sin(w)*10+Math.sin(w*2.3)*5);px(0,x,GY-h-18,4,h+18,'#7aa9a0')}
+  for(let x=0;x<320;x+=4){const w=(x+sc*0.5)/28;const h=14+Math.round(Math.sin(w+1)*7+Math.sin(w*1.7)*4);px(0,x,GY-h-6,4,h+6,'#4f8f6a')}
+  px(0,0,GY,320,3,'#7ccf4a');px(0,0,GY+3,320,2,'#4e9a32');px(0,0,GY+5,320,30,'#7a5a3c');
+  for(let i=0;i<20;i++){const x=((i*53-sc)%340+340)%340-10;px(0,x,GY+9+(i%4)*5,6,2,'#664a30');px(0,x+2,GY+4,2,2,'#a6e66a')}
+}
+function loop(now){
+  let dt=Math.min(0.05,(now-last)/1000)*speed;last=now;t+=dt;
+  // 영웅 상태: 준비(0.12) → 발사(0.1) → 반동(0.16) → 대기
+  hero.cd-=dt;
+  if(hero.phase==='idle'&&mob&&mob.state!=='die'&&mob.x<250&&hero.cd<=0){hero.phase='wind';hero.pt=0}
+  if(hero.phase!=='idle'){hero.pt+=dt;
+    if(hero.phase==='wind'&&hero.pt>0.12){hero.phase='fire';hero.pt=0;shots.push({x:73,y:GY-14});}
+    else if(hero.phase==='fire'&&hero.pt>0.1){hero.phase='rec';hero.pt=0}
+    else if(hero.phase==='rec'&&hero.pt>0.16){hero.phase='idle';hero.cd=0.55}}
+  // 몹
+  spawnT-=dt;if(!mob&&spawnT<=0)spawn();
+  if(mob){
+    if(mob.state==='walk'){mob.x-=14*dt;if(mob.x<118)mob.x=118}
+    if(mob.flash>0)mob.flash-=dt;
+    if(mob.kb>0){mob.x+=mob.kb*60*dt;mob.kb-=dt*6;if(mob.kb<0)mob.kb=0}
+    if(mob.state==='die'){mob.st+=dt;if(mob.st>0.5){mob=null;spawnT=1.0;kills++;gold+=10}}
+  }
+  // 탄환
+  for(const s of shots){s.x+=260*dt;
+    if(mob&&mob.state!=='die'&&s.x>=mob.x+4){s.hit=1;mob.hp-=34;mob.flash=0.1;mob.kb=0.6;texts.push({x:mob.x+10,y:GY-26,t:0,v:34});if(mob.hp<=0){mob.state='die';mob.st=0}}}
+  shots=shots.filter(s=>!s.hit&&s.x<340);
+  texts.forEach(x=>x.t+=dt);texts=texts.filter(x=>x.t<0.6);
+  scroll+=(mob?0:60)*dt;
+  // 그리기
+  bg();
+  const hf=hero.phase==='idle'?(Math.floor(t*2.5)%2):hero.phase==='wind'?2:hero.phase==='fire'?3:4;
+  ctx.drawImage(hi,hf*HW,0,HW,HH,40,GY-HH+3,HW,HH);
+  px(0,44,GY,22,2,'#0004');
+  if(mob){
+    let f=mob.state==='die'?(mob.st<0.2?3:4):mob.flash>0?2:(Math.floor(t*3)%2);
+    ctx.drawImage(mi,f*MW,0,MW,MH,Math.round(mob.x),GY-MH+3,MW,MH);
+    if(mob.state!=='die'){px(0,mob.x+3,GY-MH-3,20,2,'#000');px(0,mob.x+3,GY-MH-3,Math.max(0,20*mob.hp/mob.max),2,'#ff4a4a')}
+  }
+  for(const s of shots){px(0,s.x,s.y,5,2,'#ffe08a');px(0,s.x-4,s.y,4,2,'#ff7a1a');px(0,s.x-8,s.y,3,1,'#ff7a1a88')}
+  ctx.font='bold 8px monospace';
+  for(const x of texts){ctx.fillStyle='#000';ctx.fillText(x.v,x.x+1,x.y-x.t*14+1);ctx.fillStyle='#ffd34a';ctx.fillText(x.v,x.x,x.y-x.t*14)}
+  document.getElementById('st').textContent='처치 '+kills+' · 골드 '+gold;
+  requestAnimationFrame(loop);
+}
+document.getElementById('spd').onclick=e=>{speed=speed===1?2:speed===2?4:1;e.target.textContent='속도 ×'+speed};
+</script>
