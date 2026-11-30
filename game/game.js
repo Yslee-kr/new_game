@@ -3,7 +3,8 @@
   const C = Core, fmt = C.fmt, EL = C.EL, HERO = C.HERO;
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
-  const W = 600, H = 440, GY = 340, CAMX = 215;
+  const W = 600, CAMX = 215; let H = 1000, GY = 420;
+  function fit() { const r = $('map').getBoundingClientRect(); if (!r.width) return; const nh = Math.max(440, Math.round(W * r.height / r.width)); if (nh !== cv.height) { cv.height = nh; } H = nh; GY = Math.round(H * 0.36); }
   const SAVE = 'new_game_save_v2';
 
   // ── 이미지 ──
@@ -121,7 +122,7 @@
     const g = ctx.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, T.sk[0]); g.addColorStop(1, T.sk[1]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     // 먼 산
-    for (const [col, par, amp, base] of [[T.far, 0.15, 60, 240], [T.near, 0.4, 45, 290]]) {
+    for (const [col, par, amp, base] of [[T.far, 0.15, 60, GY - 100], [T.near, 0.4, 45, GY - 50]]) {
       ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
       for (let sx = 0; sx <= W; sx += 12) { const wx = sx + x * par; ctx.lineTo(sx, base - amp * (0.5 + 0.5 * Math.sin(wx / 130) * Math.cos(wx / 310 + 1)) ); }
       ctx.lineTo(W, H); ctx.fill();
@@ -129,7 +130,7 @@
     ctx.fillStyle = T.gr; ctx.fillRect(0, GY, W, H - GY);
     ctx.fillStyle = '#0003'; ctx.fillRect(0, GY, W, 5);
     ctx.fillStyle = '#0002';
-    for (let i = -1; i < 12; i++) { const sx = ((i * 100 - x) % 1100 + 1100) % 1100 - 100; ctx.fillRect(sx, GY + 30 + (i % 3) * 22, 50, 4); }
+    for (let r = 0; GY + 26 + r * 34 < H; r++) for (let i = -1; i < 9; i++) { const sx = (((i * 97 + r * 41) - x * (0.6 + r * 0.12)) % 900 + 900) % 900 - 120; ctx.fillRect(sx, GY + 26 + r * 34, 46, 4); }
   }
 
   // ── 적(그림 시트 없이 도형으로 임시 표현) ──
@@ -247,13 +248,14 @@
     S.party.forEach((id, i) => { const h = HERO[id]; const d = mk('sk', h.sk.name.split(' ')[0], null, i, EL[h.el].c); d.dataset.id = id; });
   }
   function toggleAuto() { S.auto = !S.auto; refreshAuto(); }
-  function refreshAuto() { $('autoTx').innerHTML = (S.auto ? '스킬 자동' : '스킬 수동') + '<small>' + (S.auto ? '알아서 스킬 사용' : '1·2·3 버튼으로 사용') + '</small>'; $('bAuto').classList.toggle('on2', S.auto); $('stage').classList.toggle('hide-manual', S.auto); }
+  function refreshAuto() { $('autoTx').textContent = S.auto ? '스킬자동' : '스킬수동'; $('bAuto').classList.toggle('on2', S.auto); $('stage').classList.toggle('hide-manual', S.auto); }
   $('bAuto').onclick = toggleAuto;
 
   // ── 패널 ──
   let panel = null;
-  function openPanel(n) { panel = n; $('bottom').classList.add('inpanel'); renderPanel(); }
-  function closePanel() { panel = null; $('bottom').classList.remove('inpanel'); }
+  function openPanel(n) { if (panel === n) return closePanel(); panel = n; $('sheet').classList.add('open'); renderPanel(); markNav(); }
+  function closePanel() { panel = null; $('sheet').classList.remove('open'); markNav(); }
+  function markNav() { document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('sel', b.dataset.m === panel)); }
   document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => openPanel(b.dataset.m));
   $('pclose').onclick = closePanel;
 
@@ -371,24 +373,22 @@
     }
     ctx.globalAlpha = 1; ctx.textAlign = 'left';
     // HUD
-    const bw = 300, bx = (W - bw) / 2, by = 36;
+    const bw = 270, bx = (W - bw) / 2, by = 52;
     ctx.fillStyle = '#000a'; ctx.fillRect(bx - 2, by - 2, bw + 4, 16); ctx.fillStyle = B.hp / B.maxHp > 0.3 ? '#4fd96a' : '#ff5a4a'; ctx.fillRect(bx, by, bw * Math.max(0, B.hp / B.maxHp), 12);
     ctx.fillStyle = '#fff'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(fmt(Math.max(0, B.hp)) + ' / ' + fmt(B.maxHp), W / 2, by + 10);
-    ctx.fillText((C.isBoss(B.zone) ? '보스' : '처치') + ' ' + Math.min(B.killed, B.need) + '/' + B.need, W / 2, by + 28);
+    ctx.fillText((C.isBoss(B.zone) ? '보스' : '처치') + ' ' + Math.min(B.killed, B.need) + '/' + B.need + ' · 전투력 ' + fmt(C.teamStats(S).power) + ' / 입장 ' + fmt(C.entryPower(S.zone)), W / 2, by + 28);
     // 공명 표시
     let x = bx; ctx.textAlign = 'left';
     for (const k in B.res) if (B.res[k].n > 0) { ctx.fillStyle = EL[k].c; ctx.fillText('공명 ' + EL[k].n + ' ×' + B.res[k].n, x, by + 46); x += 90; }
     // 약점 안내
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText('이 구역 적: ' + EL[B.el].n + ' · 약점 ' + EL[C.WEAK[B.el]].n, W - 8, 62); ctx.textAlign = 'left';
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText('적: ' + EL[B.el].n + ' · 약점 ' + EL[C.WEAK[B.el]].n, W - 8, 86); ctx.textAlign = 'left';
     if (B.phase === 'dead') { ctx.fillStyle = '#000a'; ctx.fillRect(0, 200, W, 90); ctx.fillStyle = '#fff'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('전멸… ' + (S.lock ? '같은 구역 재도전' : '한 구역 뒤로') , W / 2, 255); ctx.textAlign = 'left'; }
     if (B.phase === 'run') { ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(C.stageOf(S.zone) + '-' + C.waveOf(S.zone) + ' ' + (C.isBoss(S.zone) ? '⚠ 보스' : ''), W / 2, 120); ctx.textAlign = 'left'; }
     // HTML 상단
     $('zone').textContent = `${C.stageOf(B.zone)}-${C.waveOf(B.zone)} ${theme(B.zone).n}${S.lock ? ' 🔁' : ''}`;
-    const ts = C.teamStats(S); $('gold').textContent = fmt(S.gold); $('gems').textContent = S.gems;
-    $('info').textContent = fmt(S.gps) + '/초'; $('tatk').textContent = fmt(ts.atk); $('thp').textContent = fmt(ts.hp);
-    $('tpow').textContent = fmt(ts.power) + ' / ' + fmt(C.entryPower(S.zone));
+    $('gold').textContent = fmt(S.gold) + ' (+' + fmt(S.gps) + '/초)'; $('gems').textContent = S.gems;
     const canUp = S.party.some(id => ['lv', 'w', 'a', 's'].some(k => S.gold >= C.COST[k](S.heroes[id])));
-    document.querySelector('[data-m=upgrade]').classList.toggle('badge', canUp);
+    document.querySelector('[data-m=upgrade]').classList.toggle('badge', canUp && panel !== 'upgrade');
     document.querySelector('[data-m=summon]').classList.toggle('badge', S.gems >= 100);
     document.querySelectorAll('#act .sk').forEach((d, i) => { const id = d.dataset.id; const cd = Math.max(0, B.skcd[id] || 0), mx = HERO[id].sk.cd; d.lastChild.style.height = (cd / mx * 100) + '%'; });
   }
@@ -404,6 +404,7 @@
     render(); requestAnimationFrame(frame);
   }
 
+  fit(); new ResizeObserver(fit).observe($('map')); addEventListener('resize', fit);
   S = load(); offline();
   B = new C.Battle(S); buildAct(); refreshAuto();
   addEventListener('beforeunload', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
