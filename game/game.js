@@ -17,7 +17,7 @@
     const i = new Image(); i.src = IMGSRC[name] || ('img/' + name + '.png'); IM[name] = i; return i;
   }
   ['fire', 'ice', 'lightning', 'light', 'dark', 'earth', 'nature'].forEach(e => { loadImg(SDART[e] || 'hero_' + e); loadImg('mob_' + e); });
-  ['fire', 'lightning', 'nature', 'earth', 'light', 'dark'].forEach(e => { loadImg('act_' + e); loadImg('actc_' + e); });
+  ['fire', 'lightning', 'nature', 'earth', 'light', 'dark'].forEach(e => { loadImg('act_' + e); loadImg('fx_' + e); });
   const ready = i => i && i.complete && i.naturalWidth > 0;
 
   // ── 영웅 스프라이트: 옆모습(fire·nature)은 가로 띠로 잘라 구부려 움직이고, 나머지는 정면 그림에 같은 방식 적용 ──
@@ -73,19 +73,9 @@
         ctx.restore();
       }
     }
-    // 일반 공격: 타격 직전~직후에 시트의 액션 포즈로 바뀌어 앞으로 튀어나갔다 돌아온다(SD는 그동안 옅어짐)
-    const act = IM['actc_' + id]; let ap = 0;
-    if (sw && sw.type === 'atk' && ready(act)) { const q = (sw.t - (sw.hitAt - 0.08)) / 0.34; if (q > 0 && q < 1) ap = Math.sin(q * Math.PI); }
-    ctx.save(); ctx.globalAlpha *= ap > 0.35 ? 0 : 1 - ap * 2.6;
     for (let i = 0; i < N; i++) {
       const [dx, dy] = off((i + 0.5) / N);
       ctx.drawImage(im, 0, i * bh, im.naturalWidth, bh + 0.6, x0 + dx, y0 + i * bhd + dy, w, bhd + 0.8);
-    }
-    ctx.restore();
-    if (ap > 0) {
-      const ah = h * 1.3, aw = act.naturalWidth * ah / act.naturalHeight, ax = x + 30 * ap + lunge, ay = gy - ah * 0.96;
-      ctx.save(); ctx.globalAlpha = Math.min(1, ap * 3);
-      ctx.drawImage(act, ax - aw * 0.4, ay, aw, ah); ctx.restore();
     }
     // 기운 모으기(스킬 준비) 오라
     if (sw && sw.type === 'sk' && sw.t < sw.hitAt + 0.1) {
@@ -203,7 +193,13 @@
     for (const e of B.effects) {
       const p = e.t / e.dur, c = EL[e.el].c, cx = CAMX + (e.x !== undefined ? e.x - B.lx : 0);
       ctx.save(); ctx.globalAlpha = 1 - p * 0.8; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 4;
-      if (e.k === 'orb') {
+      const fxi = IM['fx_' + e.el];
+      if (e.k === 'orb' && ready(fxi)) {
+        // 일반 공격: 시트의 이펙트 그림(캐릭터 없음)이 영웅 앞에서 적 쪽으로 날아가며 커졌다 사라진다
+        const x0 = CAMX + e.x0 - B.lx, x1 = CAMX + e.x1 - B.lx, wide = fxi.naturalWidth / fxi.naturalHeight > 3;
+        const hh = wide ? 40 : 96 * (0.75 + 0.45 * p), ww = fxi.naturalWidth * hh / fxi.naturalHeight, x = x0 + (x1 - x0) * Math.min(1, p * 1.4) , y = GY - (wide ? 82 : 78);
+        ctx.globalAlpha = Math.min(1, (1 - p) * 2.2); ctx.drawImage(fxi, x - ww * (wide ? 0.85 : 0.5), y - hh / 2, ww, hh);
+      } else if (e.k === 'orb') {
         const x0 = CAMX + e.x0 - B.lx, x1 = CAMX + e.x1 - B.lx, x = x0 + (x1 - x0) * p, y = GY - 90;
         if (e.fx === 'slash') { ctx.lineWidth = 9 * (1 - p) + 2; ctx.shadowColor = c; ctx.shadowBlur = 12; const sx = x0 + (x1 - x0) * Math.min(1, p * 1.6); ctx.beginPath(); ctx.arc(sx - 30, y, 46, -1.2, 1.2); ctx.stroke(); ctx.globalAlpha *= 0.6; ctx.lineWidth *= 0.5; ctx.beginPath(); ctx.arc(sx - 24, y + 4, 62, -1.0, 1.0); ctx.stroke(); }
         else if (e.fx === 'arrow') { ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 36, y); ctx.lineTo(x + 8, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 8, y); ctx.lineTo(x, y - 4); ctx.lineTo(x, y + 4); ctx.fill(); }
