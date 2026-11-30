@@ -2,88 +2,100 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>속성 영웅 방치 RPG</title>
 <style>
-:root{--bg:#10121a;--panel:#1b1f2e;--panel2:#262b40;--tx:#eef;--dim:#9aa;--acc:#ffb84a}
+:root{--bg:#0b0d14;--panel:#1b1f2e;--panel2:#262b40;--face:#dfe3ea;--face2:#b9c0cf;--ink:#1d2233;--bar:#c9d4e8;--tx:#eef;--dim:#9aa;--acc:#ffb84a;--red:#e8433c}
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans KR",sans-serif;overflow:hidden}
-#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-#stage{position:relative;aspect-ratio:16/11.6;width:min(100vw,137.9vh);max-height:100vh;background:#0b0d14}
-#map{position:absolute;left:0;right:0;top:0;aspect-ratio:16/9;background:#000;overflow:hidden}
-#dock{position:absolute;left:0;right:0;top:77.6%;bottom:0;display:flex;gap:6px;padding:6px;background:var(--panel);border-top:2px solid #3a4260;overflow-x:auto}
-.dc{flex:1 0 220px;min-width:0;background:var(--panel2);border-radius:10px;padding:6px 8px;display:flex;gap:8px;border:2px solid transparent}
-.dc img{height:100%;max-height:92px;aspect-ratio:3/4;object-fit:contain;background:#0006;border-radius:8px;align-self:center}
-.dc .i{flex:1;min-width:0;font-size:clamp(10px,1.9vh,13px);line-height:1.3;display:flex;flex-direction:column;gap:3px}
-.dc .nm{font-weight:700;font-size:clamp(11px,2.1vh,14px)}
-.dc .gr{display:grid;grid-template-columns:1fr 1fr;gap:3px}
-.dc .gr .btn{padding:3px 4px;font-size:clamp(9px,1.8vh,12px);text-align:left;line-height:1.2}
-.dc .gr .btn b{display:block;font-weight:600}
-.dc .gr .btn span{color:var(--acc)}
-.dc .gr .btn[disabled] span{color:var(--dim)}
-
+#wrap{position:fixed;inset:0;display:flex;justify-content:center;background:#050608}
+/* 세로(모바일) 화면. PC에서는 가운데 좁게. 글자·버튼 크기는 화면 폭(cqw) 기준 */
+#stage{position:relative;height:100%;width:min(100vw,52vh);container-type:size;display:flex;flex-direction:column;background:#111623;overflow:hidden}
+#map{position:relative;flex:0 0 auto;width:100%;aspect-ratio:600/440;background:#000;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%}
-.top{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;padding:6px 8px;font-size:clamp(11px,2.2vh,16px);pointer-events:none}
-.chip{background:#000a;border-radius:20px;padding:3px 10px;white-space:nowrap}
-.btn{background:var(--panel2);color:var(--tx);border:1px solid #556;border-radius:10px;padding:6px 12px;font-size:clamp(11px,2.4vh,15px);cursor:pointer;touch-action:manipulation}
+.top{position:absolute;left:0;right:0;top:0;display:flex;gap:1.5cqw;padding:1.5cqw 2cqw;font-size:3.2cqw;pointer-events:none}
+.chip{background:#000a;border-radius:20px;padding:.4cqw 2.4cqw;white-space:nowrap}
+.btn{background:var(--panel2);color:var(--tx);border:1px solid #556;border-radius:2cqw;padding:1.4cqw 2.6cqw;font-size:3.2cqw;font-family:inherit;cursor:pointer;touch-action:manipulation}
 .btn:active{filter:brightness(1.3)}
 .btn[disabled]{opacity:.4}
 .btn.on{background:#2d6a3a;border-color:#6d9}
 .btn.acc{background:#8a5a12;border-color:var(--acc)}
-#menubtns{position:absolute;right:6px;top:6px;display:flex;gap:5px}
-#pad{position:absolute;left:8px;bottom:8px;display:flex;gap:6px}
-#act{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;align-items:flex-end}
-.pb{width:clamp(44px,11vh,72px);height:clamp(44px,11vh,72px);border-radius:50%;background:#0008;border:2px solid #fff6;color:#fff;font-size:clamp(11px,2.4vh,16px);display:flex;align-items:center;justify-content:center;flex-direction:column;touch-action:none;position:relative;overflow:hidden}
+#act{position:absolute;right:1.5cqw;bottom:1.5cqw;display:flex;gap:1.2cqw;align-items:flex-end}
+.pb{width:12cqw;height:12cqw;border-radius:50%;background:#0008;border:.5cqw solid #fff6;color:#fff;font-size:3cqw;display:flex;align-items:center;justify-content:center;touch-action:none;position:relative;overflow:hidden;text-align:center;line-height:1.1}
 .pb.sk{border-color:var(--c)}
 .pb .cdm{position:absolute;left:0;right:0;bottom:0;background:#000b}
 .hide-manual .manual{display:none}
-#panel{position:absolute;inset:4% 5%;background:var(--panel);border:1px solid #556;border-radius:14px;display:none;flex-direction:column;overflow:hidden;box-shadow:0 8px 40px #000c}
-#panel.open{display:flex}
-#ptitle{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--panel2)}
-#ptitle b{flex:1;font-size:clamp(13px,3vh,18px)}
-#pbody{flex:1;overflow:auto;padding:10px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
-.card{background:var(--panel2);border-radius:10px;padding:8px;display:flex;gap:8px;border:2px solid transparent}
+#toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:#000c;padding:1.4cqw 3.4cqw;border-radius:4cqw;display:none;font-size:3.4cqw;pointer-events:none;max-width:92%;text-align:center}
+
+/* 하단 영역: 정보 띠 + 메뉴 격자(또는 선택한 창) */
+#strip{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:.6cqw 2cqw;padding:1.6cqw 3cqw;background:var(--bar);color:var(--ink);font-size:3.2cqw;border-top:.6cqw solid #8794b0;border-bottom:.6cqw solid #8794b0}
+#strip b{font-weight:800}
+#strip .k{font-size:2.6cqw;color:#5a647c;display:block}
+#strip div{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bottom{flex:1 1 0;min-height:0;display:flex;flex-direction:column;background:linear-gradient(#c3cbdb,#a9b3c8)}
+#menu{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:2.2cqw;padding:2.2cqw}
+.mb{position:relative;display:flex;align-items:center;gap:2.4cqw;padding:0 3cqw;background:linear-gradient(var(--face),var(--face2));border:.6cqw solid #6b7690;border-radius:1.6cqw;color:var(--ink);font-family:inherit;font-weight:800;font-size:4.2cqw;box-shadow:0 .7cqw 0 #6b7690;cursor:pointer;touch-action:manipulation;text-align:left}
+.mb:active{transform:translateY(.5cqw);box-shadow:0 .2cqw 0 #6b7690}
+.mb .ic{font-size:8cqw;line-height:1;flex:0 0 auto}
+.mb small{display:block;font-weight:600;font-size:2.7cqw;color:#55607a;margin-top:.4cqw}
+.mb .bd{position:absolute;right:-1cqw;top:-1.6cqw;min-width:5.4cqw;height:5.4cqw;border-radius:2.7cqw;background:var(--red);color:#fff;font-size:3.6cqw;display:none;align-items:center;justify-content:center;border:.5cqw solid #fff;box-shadow:0 .3cqw .8cqw #0006}
+.mb.badge .bd{display:flex}
+.mb.on2{background:linear-gradient(#bfe8c6,#8fc99a)}
+#panel{display:none;flex:1;min-height:0;flex-direction:column;background:var(--panel)}
+#bottom.inpanel #menu{display:none}
+#bottom.inpanel #panel{display:flex}
+#ptitle{display:flex;align-items:center;gap:2cqw;padding:2cqw 2.4cqw;background:var(--panel2)}
+#ptitle b{flex:1;font-size:4cqw}
+#pbody{flex:1;overflow:auto;padding:2.4cqw;font-size:3.2cqw}
+.cards{display:grid;grid-template-columns:1fr;gap:2cqw}
+.card{background:var(--panel2);border-radius:2cqw;padding:2cqw;display:flex;gap:2.4cqw;border:.5cqw solid transparent}
 .card.party{border-color:var(--acc)}
 .card.lock{opacity:.4;filter:grayscale(1)}
-.card img{width:76px;height:96px;object-fit:contain;background:#0006;border-radius:8px}
-.card .i{flex:1;font-size:12px;line-height:1.35;min-width:0}
-.card .nm{font-size:14px;font-weight:700}
-.row{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
-.row .btn{padding:3px 6px;font-size:11px}
-.small{font-size:11px;color:var(--dim)}
-.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
-#toast{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:#000c;padding:6px 14px;border-radius:16px;display:none;font-size:14px;pointer-events:none}
-#reveal{position:absolute;inset:0;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;z-index:5;text-align:center}
-#reveal img{height:62%;max-width:90%;object-fit:contain;filter:drop-shadow(0 0 24px var(--c))}
+.card img{width:19cqw;height:24cqw;object-fit:contain;background:#0006;border-radius:1.6cqw;flex:0 0 auto}
+.card .i{flex:1;font-size:3cqw;line-height:1.35;min-width:0}
+.card .nm{font-size:3.6cqw;font-weight:700}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw;margin-top:1.2cqw}
+.row .btn{padding:1.2cqw 1.6cqw;font-size:2.9cqw;text-align:left;line-height:1.25}
+.row .btn b{display:block;font-weight:600}
+.row .btn span{color:var(--acc)}
+.row .btn[disabled] span{color:var(--dim)}
+.row .wide{grid-column:1 / -1;text-align:center}
+.small{font-size:2.8cqw;color:var(--dim)}
+.stg{display:grid;grid-template-columns:repeat(5,1fr);gap:1.6cqw}
+#reveal{position:absolute;inset:0;background:#000d;display:none;align-items:center;justify-content:center;flex-direction:column;gap:2cqw;z-index:5;text-align:center;font-size:3.6cqw}
+#reveal img{height:56%;max-width:90%;object-fit:contain;filter:drop-shadow(0 0 24px var(--c))}
 #reveal.open{display:flex}
-@media (orientation:portrait){#rot{display:flex}}
-#rot{display:none;position:fixed;inset:0;background:#000e;align-items:center;justify-content:center;font-size:18px;z-index:10;text-align:center}
 </style>
 </head>
 <body>
-<div id="rot">📱 폰을 가로로 돌려 주세요<br>(그대로 해도 플레이는 됩니다 · 화면 탭하면 닫힘)</div>
 <div id="wrap"><div id="stage">
   <div id="map">
-  <canvas id="cv" width="960" height="540"></canvas>
-  <div class="top"><span class="chip" id="zone"></span><span class="chip" id="gold"></span><span class="chip" id="gems"></span><span class="chip" id="info"></span></div>
-  <div id="menubtns">
-    <button class="btn" id="bAuto">스킬 자동</button>
-    <button class="btn" data-m="heroes">영웅</button>
-    <button class="btn" data-m="summon">소환</button>
-    <button class="btn" data-m="zones">구역</button>
-    <button class="btn" data-m="sys">⚙</button>
+    <canvas id="cv" width="600" height="440"></canvas>
+    <div class="top"><span class="chip" id="zone"></span></div>
+    <div id="act"></div>
+    <div id="toast"></div>
   </div>
-  <div id="pad" class="manual" hidden>
-    <div class="pb" id="pL">◀</div><div class="pb" id="pR">▶</div>
+  <div id="strip">
+    <div><span class="k">🪙 골드</span><b id="gold"></b></div>
+    <div><span class="k">💎 보석</span><b id="gems"></b></div>
+    <div><span class="k">초당 골드</span><b id="info"></b></div>
+    <div><span class="k">공격력(팀)</span><b id="tatk"></b></div>
+    <div><span class="k">체력(팀)</span><b id="thp"></b></div>
+    <div><span class="k">전투력 / 입장</span><b id="tpow"></b></div>
   </div>
-  <div id="act"></div>
-  <div id="toast"></div>
+  <div id="bottom">
+    <div id="menu">
+      <button class="mb" data-m="upgrade"><span class="ic">⚔️</span><span>강화<small>편성 영웅 스탯</small></span><i class="bd">!</i></button>
+      <button class="mb" data-m="heroes"><span class="ic">🧙</span><span>영웅<small>편성 · 도감</small></span></button>
+      <button class="mb" data-m="summon"><span class="ic">🎴</span><span>소환<small>영웅 뽑기</small></span><i class="bd">!</i></button>
+      <button class="mb" data-m="zones"><span class="ic">🗺️</span><span>구역<small>이동 · 반복</small></span></button>
+      <button class="mb" id="bAuto"><span class="ic">🤖</span><span id="autoTx">스킬 자동<small>눌러서 전환</small></span></button>
+      <button class="mb" data-m="sys"><span class="ic">⚙️</span><span>설정<small>저장 · 도움말</small></span></button>
+    </div>
+    <div id="panel"><div id="ptitle"><button class="btn" id="pclose">◀ 메뉴</button><b id="ptt"></b></div><div id="pbody"></div></div>
   </div>
-  <div id="dock"></div>
-  <div id="panel"><div id="ptitle"><b id="ptt"></b><button class="btn" id="pclose">닫기 ✕</button></div><div id="pbody"></div></div>
-  <div id="reveal"><div id="rvt" style="font-size:22px"></div><img id="rvimg"><div id="rvn"></div><button class="btn acc" id="rvok">확인</button></div>
+  <div id="reveal"><div id="rvt" style="font-size:5cqw"></div><img id="rvimg"><div id="rvn"></div><button class="btn acc" id="rvok">확인</button></div>
 </div></div>
 <script src="core.js"></script>
 <script src="game.js"></script>

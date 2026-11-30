@@ -1,6 +1,7 @@
 'use strict';
 // 코어: 화면과 무관한 게임 규칙. 브라우저(전역 Core)와 Node(시뮬레이션) 양쪽에서 쓴다.
 (function (root) {
+  const RGK = 0.62;         // 세로 화면(좁은 맵)에 맞춘 사거리 배율
   const K = 1.04;          // 구역당 난이도·보상 증가 비율
   const MAXZ = 5000;        // 50스테이지 × 100구역
   const UNITS = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간', '정', '재', '극', '항하사', '아승기', '나유타', '불가사의', '무량대수'];
@@ -139,6 +140,7 @@
     }
     alive() { return this.mobs.filter(m => m.hp > 0); }
     nearest(x, rg) {
+      rg *= RGK;
       let b = null, bd = 1e9;
       for (const m of this.mobs) { if (m.hp <= 0) continue; const d = m.x - x; if (d > -40 && d < rg && d < bd) { bd = d; b = m; } }
       return b;
@@ -150,9 +152,9 @@
       const sk = hero.h.sk, x = this.hx(i), el = hero.h.el;
       const mult = sk.mult * skMul(hero.st);
       this.skcd[hero.id] = sk.cd; this.stack(el); this.cutin = { id: hero.id, t: 0 };
-      const near = this.alive().filter(m => m.x - x > -40 && m.x - x < sk.rg);
+      const near = this.alive().filter(m => m.x - x > -40 && m.x - x < sk.rg * RGK);
       near.sort((a, b) => a.x - b.x);
-      this.effect({ k: 'skill', el, x, rg: sk.rg, type: sk.type, dur: 0.5 });
+      this.effect({ k: 'skill', el, x, rg: sk.rg * RGK, type: sk.type, dur: 0.5 });
       if (sk.type === 'aoe' || sk.type === 'heal') near.forEach(m => { this.hit(m, hero, mult, el, 'sk'); if (sk.slow) m.slow = sk.slow; });
       else if (sk.type === 'pierce') near.forEach(m => this.hit(m, hero, mult, el, 'sk'));
       else if (sk.type === 'chain') near.slice(0, sk.n).forEach((m, k) => this.hit(m, hero, mult * (1 - k * 0.08), el, 'sk'));
@@ -162,7 +164,7 @@
       }
       if (sk.heal) this.teamHeal(sk.heal);
     }
-    hx(i) { return this.lx - 100 * i; }
+    hx(i) { return this.lx - 78 * i; }
 
     step(dt, inp) {
       inp = inp || {}; const S = this.S; this.t += dt;
@@ -200,7 +202,7 @@
         if (this.spawnT <= 0 && this.alive().length < 5) {
           const boss = isBoss(this.zone), z = this.zone;
           const hp = mobHp(z) * (boss ? 10 : 1);
-          this.mobs.push({ x: this.lx + 720, hp, max: hp, hit: mobHit(z) * (boss ? 2 : 1), spd: boss ? 45 : 55 + this.rnd() * 25,
+          this.mobs.push({ x: this.lx + 440, hp, max: hp, hit: mobHit(z) * (boss ? 2 : 1), spd: boss ? 45 : 55 + this.rnd() * 25,
             el: this.el, boss, cd: 1, slow: 0, stun: 0, flash: 0, dying: 0, v: Math.floor(this.rnd() * 3), w: this.rnd() * 6 });
           this.spawned++; this.spawnT = 0.9;
         }

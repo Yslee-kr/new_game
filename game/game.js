@@ -3,7 +3,7 @@
   const C = Core, fmt = C.fmt, EL = C.EL, HERO = C.HERO;
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
-  const W = 960, H = 540, GY = 430, CAMX = 300;
+  const W = 600, H = 440, GY = 340, CAMX = 215;
   const SAVE = 'new_game_save_v2';
 
   // ── 이미지 ──
@@ -89,17 +89,17 @@
     const ci = B.cutin; if (!ci) return;
     const h = HERO[ci.id], col = EL[h.el].c, p = ci.t / 0.85;
     const a = p < 0.15 ? p / 0.15 : p > 0.75 ? (1 - p) / 0.25 : 1, slide = (1 - Math.min(1, p / 0.25)) * -90;
-    ctx.save(); ctx.globalAlpha = a * 0.78; ctx.fillStyle = '#0a0612'; ctx.fillRect(0, 70, W, 250);
-    const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, col); g.addColorStop(0.75, '#0000'); ctx.globalAlpha = a * 0.35; ctx.fillStyle = g; ctx.fillRect(0, 70, W, 250); ctx.restore();
+    ctx.save(); ctx.globalAlpha = a * 0.78; ctx.fillStyle = '#0a0612'; ctx.fillRect(0, 60, W, 250);
+    const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, col); g.addColorStop(0.75, '#0000'); ctx.globalAlpha = a * 0.35; ctx.fillStyle = g; ctx.fillRect(0, 60, W, 250); ctx.restore();
     const act = IM['act_' + ci.id];
     ctx.save(); ctx.globalAlpha = a;
     if (ready(act)) {
-      const hh = 290, ww = act.naturalWidth * hh / act.naturalHeight;
+      const hh = 260, ww = act.naturalWidth * hh / act.naturalHeight;
       ctx.globalCompositeOperation = 'screen'; ctx.drawImage(act, 10 + slide, 70, ww, hh);
       ctx.globalCompositeOperation = 'source-over';
-    } else { const im = IM[SPR[ci.id].img]; if (ready(im)) { const hh = 250, ww = im.naturalWidth * hh / im.naturalHeight; ctx.drawImage(im, 40 + slide, 70, ww, hh); } }
+    } else { const im = IM[SPR[ci.id].img]; if (ready(im)) { const hh = 230, ww = im.naturalWidth * hh / im.naturalHeight; ctx.drawImage(im, 40 + slide, 70, ww, hh); } }
     ctx.font = 'bold 30px sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.fillStyle = col; ctx.textAlign = 'left';
-    ctx.strokeText(h.sk.name, 380 - slide * -0.2, 190); ctx.fillText(h.sk.name, 380 - slide * -0.2, 190);
+    ctx.strokeText(h.sk.name, 330 - slide * -0.2, 120); ctx.fillText(h.sk.name, 330 - slide * -0.2, 120);
     ctx.restore();
   }
 
@@ -121,7 +121,7 @@
     const g = ctx.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, T.sk[0]); g.addColorStop(1, T.sk[1]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     // 먼 산
-    for (const [col, par, amp, base] of [[T.far, 0.15, 60, 330], [T.near, 0.4, 45, 380]]) {
+    for (const [col, par, amp, base] of [[T.far, 0.15, 60, 240], [T.near, 0.4, 45, 290]]) {
       ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
       for (let sx = 0; sx <= W; sx += 12) { const wx = sx + x * par; ctx.lineTo(sx, base - amp * (0.5 + 0.5 * Math.sin(wx / 130) * Math.cos(wx / 310 + 1)) ); }
       ctx.lineTo(W, H); ctx.fill();
@@ -240,7 +240,6 @@
     const off = e => { e.preventDefault(); idx === undefined ? inp[key] = false : inp.skill[idx] = false; };
     el.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => el.addEventListener(n, off));
   }
-  hold($('pL'), 'left'); hold($('pR'), 'right');
   function buildAct() {
     const a = $('act'); a.innerHTML = '';
     const mk = (cls, txt, key, idx, col) => { const d = document.createElement('div'); d.className = 'pb ' + cls; d.innerHTML = txt + '<i class="cdm"></i>'; if (col) d.style.setProperty('--c', col); a.appendChild(d); hold(d, key, idx); return d; };
@@ -248,14 +247,14 @@
     S.party.forEach((id, i) => { const h = HERO[id]; const d = mk('sk', h.sk.name.split(' ')[0], null, i, EL[h.el].c); d.dataset.id = id; });
   }
   function toggleAuto() { S.auto = !S.auto; refreshAuto(); }
-  function refreshAuto() { const b = $('bAuto'); b.textContent = S.auto ? '스킬 자동' : '스킬 수동'; b.classList.toggle('on', S.auto); $('stage').classList.toggle('hide-manual', S.auto); }
+  function refreshAuto() { $('autoTx').innerHTML = (S.auto ? '스킬 자동' : '스킬 수동') + '<small>' + (S.auto ? '알아서 스킬 사용' : '1·2·3 버튼으로 사용') + '</small>'; $('bAuto').classList.toggle('on2', S.auto); $('stage').classList.toggle('hide-manual', S.auto); }
   $('bAuto').onclick = toggleAuto;
 
   // ── 패널 ──
   let panel = null;
-  function openPanel(n) { panel = n; $('panel').classList.add('open'); renderPanel(); }
-  function closePanel() { panel = null; $('panel').classList.remove('open'); }
-  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => panel === b.dataset.m ? closePanel() : openPanel(b.dataset.m));
+  function openPanel(n) { panel = n; $('bottom').classList.add('inpanel'); renderPanel(); }
+  function closePanel() { panel = null; $('bottom').classList.remove('inpanel'); }
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => openPanel(b.dataset.m));
   $('pclose').onclick = closePanel;
 
   function setParty(id) {
@@ -263,10 +262,22 @@
     if (i >= 0) { if (S.party.length > 1) S.party.splice(i, 1); else return; } else if (S.party.length < 3) S.party.push(id); else { S.party.shift(); S.party.push(id); }
     afterPartyChange();
   }
-  function afterPartyChange() { const z = S.zone; B = new C.Battle(S); B.startWave(z); buildAct(); renderDock(true); }
+  function afterPartyChange() { const z = S.zone; B = new C.Battle(S); B.startWave(z); buildAct(); }
 
   function renderPanel() {
-    const body = $('pbody'); const title = { heroes: '영웅 · 성장', summon: '소환', zones: '구역 이동', sys: '설정' }[panel]; $('ptt').textContent = title;
+    const body = $('pbody'); const title = { upgrade: '스탯 강화', heroes: '영웅 · 편성', summon: '소환', zones: '구역 이동', sys: '설정' }[panel]; $('ptt').textContent = title;
+    if (panel === 'upgrade') {
+      const L = { lv: '레벨', w: '무기', a: '방어구', s: '스킬' };
+      body.innerHTML = '<div class="cards">' + S.party.map(id => {
+        const he = HERO[id], st = S.heroes[id], col = EL[he.el].c, val = { lv: 'Lv.' + st.lv, w: '+' + st.w, a: '+' + st.a, s: '+' + st.s };
+        return `<div class="card party" style="border-color:${col}88"><img src="${artSrc(id)}"><div class="i">
+          <div class="nm">${he.name} <span style="color:${col}">${EL[he.el].n}</span> <span style="color:#ffd34a">${'★'.repeat(st.star)}</span></div>
+          공격 ${fmt(C.atkOf(he, st))} · 체력 ${fmt(C.hpOf(he, st))}<br><span class="small">${he.sk.name} ×${(he.sk.mult * C.skMul(st)).toFixed(1)} · ${he.sk.cd}초</span>
+          <div class="row">${['lv', 'w', 'a', 's'].map(k => `<button class="btn" data-up="${id}:${k}" ${S.gold < C.COST[k](st) ? 'disabled' : ''}><b>${L[k]} ${val[k]}</b><span>🪙 ${fmt(C.COST[k](st))}</span></button>`).join('')}</div></div></div>`;
+      }).join('') + '</div>';
+      body.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const [id, k] = b.dataset.up.split(':'); if (C.upgrade(S, id, k)) { refreshTeam(); renderPanel(); } });
+      return;
+    }
     if (panel === 'heroes') {
       const ts = C.teamStats(S);
       let h = `<div class="small" style="margin-bottom:8px">편성 ${S.party.length}/3 (카드의 편성 버튼) · 팀 전투력 ${fmt(ts.power)} · 구역 입장 ${fmt(C.entryPower(S.zone))} · 같은 속성 스킬 공명(스택당 +15%), 약점 +25%, 빛+어둠 동시 편성 +30%</div><div class="cards">`;
@@ -312,28 +323,6 @@
   function refreshTeam() { const ts = C.teamStats(S); const frac = B.hp / B.maxHp; B.maxHp = ts.hp; B.hp = Math.min(ts.hp, ts.hp * Math.max(frac, 0.3)); }
 
 
-  // ── 맵 아래 성장창(편성 영웅 스탯 강화) ──
-  let dockKey = '';
-  function renderDock(force) {
-    const el = $('dock');
-    const key = S.party.map(id => { const st = S.heroes[id]; return id + st.lv + ',' + st.w + ',' + st.a + ',' + st.s + ',' + st.star + ['lv', 'w', 'a', 's'].map(k => S.gold >= C.COST[k](st) ? 1 : 0).join(''); }).join('|');
-    if (!force && key === dockKey) return; dockKey = key;
-    const L = { lv: '레벨', w: '무기', a: '방어구', s: '스킬' };
-    el.innerHTML = S.party.map(id => {
-      const he = HERO[id], st = S.heroes[id], col = EL[he.el].c;
-      const val = { lv: 'Lv.' + st.lv, w: '+' + st.w, a: '+' + st.a, s: '+' + st.s };
-      return `<div class="dc" style="border-color:${col}66"><img src="${artSrc(id)}"><div class="i">
-        <div class="nm">${he.name} <span style="color:${col}">${EL[he.el].n}</span> <span style="color:#ffd34a">${'★'.repeat(st.star)}</span></div>
-        <div class="small">공격 ${fmt(C.atkOf(he, st))} · 체력 ${fmt(C.hpOf(he, st))}</div>
-        <div class="gr">${['lv', 'w', 'a', 's'].map(k => `<button class="btn" data-dk="${id}:${k}" ${S.gold < C.COST[k](st) ? 'disabled' : ''}><b>${L[k]} ${val[k]}</b><span>🪙 ${fmt(C.COST[k](st))}</span></button>`).join('')}</div></div></div>`;
-    }).join('');
-  }
-  $('dock').addEventListener('click', e => {
-    const b = e.target.closest('[data-dk]'); if (!b) return;
-    const [id, k] = b.dataset.dk.split(':');
-    if (C.upgrade(S, id, k)) { refreshTeam(); renderDock(true); if (panel === 'heroes') renderPanel(); }
-  });
-
   // 소환 연출
   let revQ = [];
   function doPull(n) {
@@ -352,8 +341,7 @@
     el.classList.add('open');
   }
   $('rvok').onclick = showReveal;
-  $('rot').onclick = () => $('rot').style.display = 'none';
-
+  
   // ── 렌더 ──
   const A = {}; // 영웅별 애니메이션 상태
   function render() {
@@ -396,9 +384,12 @@
     if (B.phase === 'run') { ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(C.stageOf(S.zone) + '-' + C.waveOf(S.zone) + ' ' + (C.isBoss(S.zone) ? '⚠ 보스' : ''), W / 2, 120); ctx.textAlign = 'left'; }
     // HTML 상단
     $('zone').textContent = `${C.stageOf(B.zone)}-${C.waveOf(B.zone)} ${theme(B.zone).n}${S.lock ? ' 🔁' : ''}`;
-    renderDock(false);
-    $('gold').textContent = '🪙 ' + fmt(S.gold); $('gems').textContent = '💎 ' + S.gems;
-    $('info').textContent = '초당 ' + fmt(S.gps) + ' 골드';
+    const ts = C.teamStats(S); $('gold').textContent = fmt(S.gold); $('gems').textContent = S.gems;
+    $('info').textContent = fmt(S.gps) + '/초'; $('tatk').textContent = fmt(ts.atk); $('thp').textContent = fmt(ts.hp);
+    $('tpow').textContent = fmt(ts.power) + ' / ' + fmt(C.entryPower(S.zone));
+    const canUp = S.party.some(id => ['lv', 'w', 'a', 's'].some(k => S.gold >= C.COST[k](S.heroes[id])));
+    document.querySelector('[data-m=upgrade]').classList.toggle('badge', canUp);
+    document.querySelector('[data-m=summon]').classList.toggle('badge', S.gems >= 100);
     document.querySelectorAll('#act .sk').forEach((d, i) => { const id = d.dataset.id; const cd = Math.max(0, B.skcd[id] || 0), mx = HERO[id].sk.cd; d.lastChild.style.height = (cd / mx * 100) + '%'; });
   }
 
@@ -409,7 +400,7 @@
     }
     acc += Math.min(dt, 0.25);
     while (acc >= 1 / 60) { B.step(1 / 60, inp); acc -= 1 / 60; }
-    saveT += dt; if (saveT > 5) { saveT = 0; save(); if (panel === 'heroes') renderPanel(); }
+    saveT += dt; if (saveT > 5) { saveT = 0; save(); if (panel === 'heroes' || panel === 'upgrade') renderPanel(); }
     render(); requestAnimationFrame(frame);
   }
 
