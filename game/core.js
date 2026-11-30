@@ -230,7 +230,7 @@
 
       // 영웅 공격·스킬 (모션: 준비 → 타격 시점에 피해 → 마무리)
       hs.forEach((hero, i) => {
-        const x = this.hx(i), manual = i === 0 && !auto, id = hero.id;
+        const x = this.hx(i), id = hero.id;
         this.cd[id] = (this.cd[id] || 0) - dt;
         this.skcd[id] = (this.skcd[id] || 0) - dt;
         let sw = this.swing[id];
@@ -256,7 +256,7 @@
           if (want) { this.skcd[id] = hero.h.sk.cd; this.swing[id] = { type: 'sk', t: 0, hitAt: 0.28, dur: 0.7, done: false, tx: (this.nearest(x, hero.h.sk.rg) || { x: x + 200 }).x }; return; }
         }
         const t = this.nearest(x, hero.h.rg);
-        if (this.cd[id] <= 0 && t && (!manual || inp.atk)) {
+        if (this.cd[id] <= 0 && t) {
           this.cd[id] = hero.h.ai;
           this.swing[id] = { type: 'atk', t: 0, hitAt: 0.16, dur: 0.42, done: false, tx: t.x };
         }

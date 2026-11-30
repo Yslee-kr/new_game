@@ -231,11 +231,11 @@
   function buildAct() {
     const a = $('act'); a.innerHTML = '';
     const mk = (cls, txt, key, idx, col) => { const d = document.createElement('div'); d.className = 'pb ' + cls; d.innerHTML = txt + '<i class="cdm"></i>'; if (col) d.style.setProperty('--c', col); a.appendChild(d); hold(d, key, idx); return d; };
-    mk('manual', '구르기', 'roll'); mk('manual', '점프', 'jump'); mk('manual', '공격', 'atk');
+    mk('manual', '구르기', 'roll'); mk('manual', '점프', 'jump');
     S.party.forEach((id, i) => { const h = HERO[id]; const d = mk('sk', h.sk.name.split(' ')[0], null, i, EL[h.el].c); d.dataset.id = id; });
   }
   function toggleAuto() { S.auto = !S.auto; refreshAuto(); }
-  function refreshAuto() { const b = $('bAuto'); b.textContent = S.auto ? '자동 ON' : '수동'; b.classList.toggle('on', S.auto); $('stage').classList.toggle('hide-manual', S.auto); }
+  function refreshAuto() { const b = $('bAuto'); b.textContent = S.auto ? '스킬 자동' : '스킬 수동'; b.classList.toggle('on', S.auto); $('stage').classList.toggle('hide-manual', S.auto); }
   $('bAuto').onclick = toggleAuto;
 
   // ── 패널 ──
@@ -287,8 +287,8 @@
       $('tobest').onclick = () => { S.zone = S.best; B.startWave(S.zone); closePanel(); };
       body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { S.zone = (+b.dataset.st - 1) * 100 + 1; B.startWave(S.zone); closePanel(); });
     } else if (panel === 'sys') {
-      body.innerHTML = `<p><b>조작</b> Space 점프 · Shift 구르기 · J 공격 · 1·2·3 스킬 · Q 자동 전환 (캐릭터는 제자리에서 공격 모션으로 싸움)<br>
-        자동 ON이면 알아서 싸웁니다(방치). 수동 모드에서는 점프·구르기로 적 공격을 피할 수 있습니다.</p>
+      body.innerHTML = `<p><b>조작</b> 기본 공격은 항상 자동입니다. Q로 스킬 자동/수동 전환 · 수동일 때 1·2·3 스킬, Space 점프, Shift 구르기(적 공격 회피)<br>
+        스킬 자동이면 알아서 싸웁니다(방치).</p>
         <p class="small">저장: 브라우저 localStorage(자동 저장). 접속하지 않은 동안 최대 8시간치 골드의 50%를 받습니다.<br>
         일러스트는 AI로 만든 이미지입니다. 상업 이용·AI 공개 표기는 출시 전에 도구 약관 확인 필요. 적 그림은 임시 도형입니다.</p>
         <button class="btn" id="sv">지금 저장</button> <button class="btn" id="rs">처음부터 다시</button>`;
