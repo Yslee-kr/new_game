@@ -35,8 +35,8 @@
       sk: { name: '성광', type: 'heal', mult: 3, cd: 9, rg: 400, heal: 0.18, desc: '광역 피해 + 팀 회복' } },
     { id: 'dark', name: '녹스', el: 'dark', A: 1.2, H: 0.8, ai: 0.9, rg: 420, mult: 1.0,
       sk: { name: '혼 흡수', type: 'single', mult: 9, cd: 7, rg: 480, heal: 0.06, desc: '단일 강타 + 흡혈' } },
-    { id: 'physical', name: '브론', el: 'physical', A: 1.1, H: 1.4, ai: 1.0, rg: 120, mult: 1.5,
-      sk: { name: '분쇄 강타', type: 'single', mult: 10, cd: 6, rg: 140, stun: 1.5, desc: '단일 강타 + 기절' } },
+    { id: 'physical', name: '브론', el: 'physical', A: 1.1, H: 1.4, ai: 1.0, rg: 400, mult: 1.5,
+      sk: { name: '분쇄 강타', type: 'single', mult: 10, cd: 6, rg: 400, stun: 1.5, desc: '검기 강타 + 기절' } },
     { id: 'nature', name: '실바', el: 'nature', A: 1.0, H: 0.95, ai: 0.8, rg: 480, mult: 0.9,
       sk: { name: '관통 화살', type: 'pierce', mult: 5, cd: 5, rg: 620, desc: '일직선 관통' } },
   ];
@@ -185,16 +185,9 @@
       }
       const hs = this.heroes();
       const auto = S.auto;
-      // 이동
-      let mv = 0;
-      if (this.phase === 'run') { mv = 1; this.runT -= dt; if (this.runT <= 0) this.startWave(S.zone); }
-      else if (auto) {
-        const front = this.nearest(this.lx, 9999);
-        const rg = hs[0].h.rg * 0.8;
-        if (front && front.x - this.lx > rg) mv = 1;
-      } else { mv = (inp.right ? 1 : 0) - (inp.left ? 1 : 0); }
-      if (mv) this.lx += mv * 220 * dt;
-      this.moving = !!mv;
+      // 캐릭터는 제자리에서 싸운다. 구역을 클리어한 직후에만 배경이 옆으로 흐른다(캐릭터는 걷지 않음).
+      if (this.phase === 'run') { this.lx += 220 * dt; this.runT -= dt; if (this.runT <= 0) this.startWave(S.zone); }
+      this.moving = false;
       if (!auto && this.phase === 'fight') {
         if (inp.jump && this.ly === 0) this.vy = 560, this.ly = 0.01;
         if (inp.roll && this.rollT <= -0.3) this.rollT = 0.4;

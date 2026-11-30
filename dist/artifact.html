@@ -3,6 +3,7 @@
 :root{color-scheme:dark}
 
 :root{--bg:#10121a;--panel:#1b1f2e;--panel2:#262b40;--tx:#eef;--dim:#9aa;--acc:#ffb84a}
+[hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans KR",sans-serif;overflow:hidden}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
@@ -57,7 +58,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
     <button class="btn" data-m="zones">구역</button>
     <button class="btn" data-m="sys">⚙</button>
   </div>
-  <div id="pad" class="manual">
+  <div id="pad" class="manual" hidden>
     <div class="pb" id="pL">◀</div><div class="pb" id="pR">▶</div>
   </div>
   <div id="act"></div>
@@ -103,8 +104,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
       sk: { name: '성광', type: 'heal', mult: 3, cd: 9, rg: 400, heal: 0.18, desc: '광역 피해 + 팀 회복' } },
     { id: 'dark', name: '녹스', el: 'dark', A: 1.2, H: 0.8, ai: 0.9, rg: 420, mult: 1.0,
       sk: { name: '혼 흡수', type: 'single', mult: 9, cd: 7, rg: 480, heal: 0.06, desc: '단일 강타 + 흡혈' } },
-    { id: 'physical', name: '브론', el: 'physical', A: 1.1, H: 1.4, ai: 1.0, rg: 120, mult: 1.5,
-      sk: { name: '분쇄 강타', type: 'single', mult: 10, cd: 6, rg: 140, stun: 1.5, desc: '단일 강타 + 기절' } },
+    { id: 'physical', name: '브론', el: 'physical', A: 1.1, H: 1.4, ai: 1.0, rg: 400, mult: 1.5,
+      sk: { name: '분쇄 강타', type: 'single', mult: 10, cd: 6, rg: 400, stun: 1.5, desc: '검기 강타 + 기절' } },
     { id: 'nature', name: '실바', el: 'nature', A: 1.0, H: 0.95, ai: 0.8, rg: 480, mult: 0.9,
       sk: { name: '관통 화살', type: 'pierce', mult: 5, cd: 5, rg: 620, desc: '일직선 관통' } },
   ];
@@ -253,16 +254,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
       }
       const hs = this.heroes();
       const auto = S.auto;
-      // 이동
-      let mv = 0;
-      if (this.phase === 'run') { mv = 1; this.runT -= dt; if (this.runT <= 0) this.startWave(S.zone); }
-      else if (auto) {
-        const front = this.nearest(this.lx, 9999);
-        const rg = hs[0].h.rg * 0.8;
-        if (front && front.x - this.lx > rg) mv = 1;
-      } else { mv = (inp.right ? 1 : 0) - (inp.left ? 1 : 0); }
-      if (mv) this.lx += mv * 220 * dt;
-      this.moving = !!mv;
+      // 캐릭터는 제자리에서 싸운다. 구역을 클리어한 직후에만 배경이 옆으로 흐른다(캐릭터는 걷지 않음).
+      if (this.phase === 'run') { this.lx += 220 * dt; this.runT -= dt; if (this.runT <= 0) this.startWave(S.zone); }
+      this.moving = false;
       if (!auto && this.phase === 'fight') {
         if (inp.jump && this.ly === 0) this.vy = 560, this.ly = 0.01;
         if (inp.roll && this.rollT <= -0.3) this.rollT = 0.4;
@@ -380,12 +374,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
   };
   // 자세 키프레임 [진행도, 기울기(rad), 앞으로 나가는 거리(px), 웅크림]
   const KF = {
-    gun: [[0, 0, 0, 0], [0.38, -0.05, -4, 0.02], [0.5, -0.16, -12, 0.03], [1, 0, 0, 0]],
-    bow: [[0, 0, 0, 0], [0.38, -0.1, -6, 0.03], [0.5, 0.1, 6, 0], [1, 0, 0, 0]],
-    cast: [[0, 0, 0, 0], [0.38, -0.08, 0, 0.03], [0.5, 0.12, 8, 0], [1, 0, 0, 0]],
-    melee: [[0, 0, 0, 0], [0.3, -0.2, -12, 0.04], [0.45, 0.34, 70, 0], [0.6, 0.3, 70, 0], [1, 0, 0, 0]],
-    sk: [[0, 0, 0, 0], [0.5, -0.18, -10, 0.07], [0.62, 0.25, 20, 0], [1, 0, 0, 0]],
-    skmelee: [[0, 0, 0, 0], [0.45, -0.25, -14, 0.08], [0.6, 0.4, 110, 0], [0.75, 0.35, 110, 0], [1, 0, 0, 0]],
+    gun: [[0, 0, 0, 0], [0.38, -0.05, 0, 0.02], [0.5, -0.16, 0, 0.03], [1, 0, 0, 0]],
+    bow: [[0, 0, 0, 0], [0.38, -0.1, 0, 0.03], [0.5, 0.1, 0, 0], [1, 0, 0, 0]],
+    cast: [[0, 0, 0, 0], [0.38, -0.08, 0, 0.03], [0.5, 0.12, 0, 0], [1, 0, 0, 0]],
+    melee: [[0, 0, 0, 0], [0.3, -0.2, 0, 0.04], [0.45, 0.34, 0, 0], [0.6, 0.3, 0, 0], [1, 0, 0, 0]],
+    sk: [[0, 0, 0, 0], [0.5, -0.18, 0, 0.07], [0.62, 0.25, 0, 0], [1, 0, 0, 0]],
+    skmelee: [[0, 0, 0, 0], [0.45, -0.25, 0, 0.08], [0.6, 0.4, 0, 0], [0.75, 0.35, 0, 0], [1, 0, 0, 0]],
   };
   function pose(kind, sw) {
     if (!sw) return [0, 0, 0];
@@ -401,8 +395,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
     ctx.save(); ctx.globalAlpha *= 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, gy, h * 0.22, 8, 0, 0, 7); ctx.fill(); ctx.restore();
     const sw = a.sw, kind = sp.kind;
     let [lean, lunge, crouch] = pose(kind, sw);
-    if (kind === 'melee' && sw && sw.tx !== undefined) lunge = Math.min(lunge, Math.max(0, sw.tx - a.wx - 85));
-    const hip = sp.hip, w = im.naturalWidth * h / im.naturalHeight, N = 40, bh = im.naturalHeight / N, bhd = h / N;
+        const hip = sp.hip, w = im.naturalWidth * h / im.naturalHeight, N = 40, bh = im.naturalHeight / N, bhd = h / N;
     const mv = a.mv ? 1 : 0, t = a.t, ph = a.w;
     const bob = (mv ? Math.abs(Math.sin(ph)) * 5 : Math.sin(t * 2) * 2) * (h / 190), air = a.air || 0;
     const off = yn => { // 띠(0=머리 끝, 1=발 끝)의 x·y 이동량
@@ -642,7 +635,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
       $('tobest').onclick = () => { S.zone = S.best; B.startWave(S.zone); closePanel(); };
       body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { S.zone = (+b.dataset.st - 1) * 100 + 1; B.startWave(S.zone); closePanel(); });
     } else if (panel === 'sys') {
-      body.innerHTML = `<p><b>조작</b> ← → / A D 이동 · Space 점프 · Shift 구르기 · J 공격 · 1·2·3 스킬 · Q 자동 전환<br>
+      body.innerHTML = `<p><b>조작</b> Space 점프 · Shift 구르기 · J 공격 · 1·2·3 스킬 · Q 자동 전환 (캐릭터는 제자리에서 공격 모션으로 싸움)<br>
         자동 ON이면 알아서 싸웁니다(방치). 수동 모드에서는 점프·구르기로 적 공격을 피할 수 있습니다.</p>
         <p class="small">저장: 브라우저 localStorage(자동 저장). 접속하지 않은 동안 최대 8시간치 골드의 50%를 받습니다.<br>
         일러스트는 AI로 만든 이미지입니다. 상업 이용·AI 공개 표기는 출시 전에 도구 약관 확인 필요. 적 그림은 임시 도형입니다.</p>

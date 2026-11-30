@@ -26,12 +26,12 @@
   };
   // 자세 키프레임 [진행도, 기울기(rad), 앞으로 나가는 거리(px), 웅크림]
   const KF = {
-    gun: [[0, 0, 0, 0], [0.38, -0.05, -4, 0.02], [0.5, -0.16, -12, 0.03], [1, 0, 0, 0]],
-    bow: [[0, 0, 0, 0], [0.38, -0.1, -6, 0.03], [0.5, 0.1, 6, 0], [1, 0, 0, 0]],
-    cast: [[0, 0, 0, 0], [0.38, -0.08, 0, 0.03], [0.5, 0.12, 8, 0], [1, 0, 0, 0]],
-    melee: [[0, 0, 0, 0], [0.3, -0.2, -12, 0.04], [0.45, 0.34, 70, 0], [0.6, 0.3, 70, 0], [1, 0, 0, 0]],
-    sk: [[0, 0, 0, 0], [0.5, -0.18, -10, 0.07], [0.62, 0.25, 20, 0], [1, 0, 0, 0]],
-    skmelee: [[0, 0, 0, 0], [0.45, -0.25, -14, 0.08], [0.6, 0.4, 110, 0], [0.75, 0.35, 110, 0], [1, 0, 0, 0]],
+    gun: [[0, 0, 0, 0], [0.38, -0.05, 0, 0.02], [0.5, -0.16, 0, 0.03], [1, 0, 0, 0]],
+    bow: [[0, 0, 0, 0], [0.38, -0.1, 0, 0.03], [0.5, 0.1, 0, 0], [1, 0, 0, 0]],
+    cast: [[0, 0, 0, 0], [0.38, -0.08, 0, 0.03], [0.5, 0.12, 0, 0], [1, 0, 0, 0]],
+    melee: [[0, 0, 0, 0], [0.3, -0.2, 0, 0.04], [0.45, 0.34, 0, 0], [0.6, 0.3, 0, 0], [1, 0, 0, 0]],
+    sk: [[0, 0, 0, 0], [0.5, -0.18, 0, 0.07], [0.62, 0.25, 0, 0], [1, 0, 0, 0]],
+    skmelee: [[0, 0, 0, 0], [0.45, -0.25, 0, 0.08], [0.6, 0.4, 0, 0], [0.75, 0.35, 0, 0], [1, 0, 0, 0]],
   };
   function pose(kind, sw) {
     if (!sw) return [0, 0, 0];
@@ -47,8 +47,7 @@
     ctx.save(); ctx.globalAlpha *= 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, gy, h * 0.22, 8, 0, 0, 7); ctx.fill(); ctx.restore();
     const sw = a.sw, kind = sp.kind;
     let [lean, lunge, crouch] = pose(kind, sw);
-    if (kind === 'melee' && sw && sw.tx !== undefined) lunge = Math.min(lunge, Math.max(0, sw.tx - a.wx - 85));
-    const hip = sp.hip, w = im.naturalWidth * h / im.naturalHeight, N = 40, bh = im.naturalHeight / N, bhd = h / N;
+        const hip = sp.hip, w = im.naturalWidth * h / im.naturalHeight, N = 40, bh = im.naturalHeight / N, bhd = h / N;
     const mv = a.mv ? 1 : 0, t = a.t, ph = a.w;
     const bob = (mv ? Math.abs(Math.sin(ph)) * 5 : Math.sin(t * 2) * 2) * (h / 190), air = a.air || 0;
     const off = yn => { // 띠(0=머리 끝, 1=발 끝)의 x·y 이동량
@@ -288,7 +287,7 @@
       $('tobest').onclick = () => { S.zone = S.best; B.startWave(S.zone); closePanel(); };
       body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { S.zone = (+b.dataset.st - 1) * 100 + 1; B.startWave(S.zone); closePanel(); });
     } else if (panel === 'sys') {
-      body.innerHTML = `<p><b>조작</b> ← → / A D 이동 · Space 점프 · Shift 구르기 · J 공격 · 1·2·3 스킬 · Q 자동 전환<br>
+      body.innerHTML = `<p><b>조작</b> Space 점프 · Shift 구르기 · J 공격 · 1·2·3 스킬 · Q 자동 전환 (캐릭터는 제자리에서 공격 모션으로 싸움)<br>
         자동 ON이면 알아서 싸웁니다(방치). 수동 모드에서는 점프·구르기로 적 공격을 피할 수 있습니다.</p>
         <p class="small">저장: 브라우저 localStorage(자동 저장). 접속하지 않은 동안 최대 8시간치 골드의 50%를 받습니다.<br>
         일러스트는 AI로 만든 이미지입니다. 상업 이용·AI 공개 표기는 출시 전에 도구 약관 확인 필요. 적 그림은 임시 도형입니다.</p>
