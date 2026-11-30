@@ -17,23 +17,11 @@
     const i = new Image(); i.src = IMGSRC[name] || ('img/' + name + '.png'); IM[name] = i; return i;
   }
   ['fire', 'ice', 'lightning', 'light', 'dark', 'earth', 'nature'].forEach(e => { loadImg(SDART[e] || 'hero_' + e); loadImg('mob_' + e); });
-  ['fire', 'lightning', 'nature', 'earth'].forEach(e => loadImg('act_' + e));
+  ['fire', 'lightning', 'nature', 'earth'].forEach(e => { loadImg('act_' + e); loadImg('actc_' + e); });
   const ready = i => i && i.complete && i.naturalWidth > 0;
 
   // ── 영웅 스프라이트: 옆모습(fire·nature)은 가로 띠로 잘라 구부려 움직이고, 나머지는 정면 그림에 같은 방식 적용 ──
   // 액션 포즈 이미지의 어두운 배경을 깎고 가장자리를 둥글게 지워, 필드 위에 screen 합성해도 사각형이 보이지 않게 만든다
-  const SOFT = {};
-  function softAct(name) {
-    if (SOFT[name]) return SOFT[name]; const im = IM[name]; if (!ready(im)) return null;
-    const top = name === 'act_nature' ? 0.1 : 0.02;       // 시트 제목 글자가 있는 윗부분은 잘라냄
-    const sh = im.naturalHeight * (1 - top - 0.02), c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = sh; const x = c.getContext('2d');
-    x.drawImage(im, 0, im.naturalHeight * top, im.naturalWidth, sh, 0, 0, c.width, c.height);
-    x.globalCompositeOperation = 'destination-in';           // 타원형으로 가장자리만 부드럽게(중심은 100% 불투명)
-    x.save(); x.translate(c.width / 2, c.height / 2); x.scale(c.width / c.height, 1); const r = c.height / 2;
-    const gr = x.createRadialGradient(0, 0, r * 0.78, 0, 0, r * 0.99); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#fff0'); x.fillStyle = gr; x.fillRect(-r * 2, -r, r * 4, r * 2); x.restore();
-    return SOFT[name] = c;
-  }
-
   // 영웅 스프라이트: 시트의 SD 캐릭터(배경 제거본). hip=허리 높이 비율(위쪽은 기울고 아래쪽은 흔들림), h=화면 높이(px), kind=공격 자세
   const SPR = {
     fire: { img: 'sd_fire', kind: 'melee', hip: 0.72, h: 130 }, earth: { img: 'sd_earth', kind: 'melee', hip: 0.72, h: 128 },
@@ -86,8 +74,8 @@
       }
     }
     // 일반 공격: 타격 직전~직후에 시트의 액션 포즈로 바뀌어 앞으로 튀어나갔다 돌아온다(SD는 그동안 옅어짐)
-    const act = softAct('act_' + id); let ap = 0;
-    if (sw && sw.type === 'atk' && act) { const q = (sw.t - (sw.hitAt - 0.08)) / 0.34; if (q > 0 && q < 1) ap = Math.sin(q * Math.PI); }
+    const act = IM['actc_' + id]; let ap = 0;
+    if (sw && sw.type === 'atk' && ready(act)) { const q = (sw.t - (sw.hitAt - 0.08)) / 0.34; if (q > 0 && q < 1) ap = Math.sin(q * Math.PI); }
     ctx.save(); ctx.globalAlpha *= ap > 0.35 ? 0 : 1 - ap * 2.6;
     for (let i = 0; i < N; i++) {
       const [dx, dy] = off((i + 0.5) / N);
@@ -95,7 +83,7 @@
     }
     ctx.restore();
     if (ap > 0) {
-      const ah = h * 1.35, aw = act.width * ah / act.height, ax = x + 30 * ap + lunge, ay = gy - ah * 0.9;
+      const ah = h * 1.3, aw = act.naturalWidth * ah / act.naturalHeight, ax = x + 30 * ap + lunge, ay = gy - ah * 0.96;
       ctx.save(); ctx.globalAlpha = Math.min(1, ap * 3);
       ctx.drawImage(act, ax - aw * 0.4, ay, aw, ah); ctx.restore();
     }
